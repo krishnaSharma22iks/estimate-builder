@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+dist/
+build/
+*.log
+backend/uploads/
+.postman/
+id.txt
+backend/generated/prisma/
+postman/

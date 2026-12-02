@@ -1,0 +1,654 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// =====================================================
+// CUSTOMER
+// =====================================================
+
+model Customer {
+  id      Int     @id @default(autoincrement())
+  name    String
+  company String?
+  phone   String?
+  email   String?
+  address String?
+  gstin   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  quotations Quotation[]
+}
+
+model Salesperson {
+  id        Int      @id @default(autoincrement())
+  name      String
+  mobile    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  quotations Quotation[]
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  phone        String?
+  designation  String?
+  passwordHash String
+  role         String   @default("ESTIMATOR")
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions             AuthSession[]
+  passwordResets       PasswordReset[]
+  quotations           Quotation[]           @relation("QuotationCreator")
+  attendances          Attendance[]
+  dailyWorkReports     DailyWorkReport[]
+  customerVisitReports CustomerVisitReport[]
+  activityAttachments  ActivityAttachment[]
+}
+
+model AuthSession {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  id                  Int       @id @default(autoincrement())
+  userId              Int
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  otpHash             String
+  expiresAt           DateTime
+  attempts            Int       @default(0)
+  consumedAt          DateTime?
+  resetTokenHash      String?   @unique
+  resetTokenExpiresAt DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// =====================================================
+// ATTENDANCE & MEMBER REPORTS
+// =====================================================
+
+model Attendance {
+  id               Int       @id @default(autoincrement())
+  userId           Int
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date             String // Format: YYYY-MM-DD
+  clockIn          DateTime  @default(now())
+  clockOut         DateTime?
+  clockInLocation  String?
+  clockOutLocation String?
+  clockInNotes     String?
+  clockOutNotes    String?
+  workingHours     Float?
+  status           String    @default("CLOCKED_IN") // "CLOCKED_IN", "CLOCKED_OUT"
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  attachments ActivityAttachment[]
+
+  @@index([userId])
+  @@index([date])
+}
+
+model DailyWorkReport {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date           String // Format: YYYY-MM-DD
+  tasksCompleted String
+  tasksPlanned   String?
+  challenges     String?
+  hoursWorked    Float?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  attachments ActivityAttachment[]
+
+  @@index([userId])
+  @@index([date])
+}
+
+model CustomerVisitReport {
+  id                 Int      @id @default(autoincrement())
+  userId             Int
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerName       String
+  companyName        String?
+  contactPerson      String?
+  contactDesignation String?
+  phone              String?
+  email              String?
+  visitDate          String // Format: YYYY-MM-DD
+  visitTime          String? // Format: e.g. 11:30 AM or 14:00
+  location           String?
+  purpose            String
+  productOfInterest  String? // Product / machine of interest
+  discussionSummary  String
+  outcome            String?
+  nextFollowUpDate   String? // Format: YYYY-MM-DD
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  attachments ActivityAttachment[]
+
+  @@index([userId])
+  @@index([visitDate])
+}
+
+model ActivityAttachment {
+  id           Int    @id @default(autoincrement())
+  originalName String
+  storedName   String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  uploadedById Int
+  uploadedBy   User   @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  recordType   String // "ATTENDANCE_IN", "ATTENDANCE_OUT", "DAILY_REPORT", "CUSTOMER_VISIT"
+  recordId     Int // ID of related Attendance, DailyWorkReport, or CustomerVisitReport
+
+  attendanceId Int?
+  attendance   Attendance? @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+
+  dailyReportId Int?
+  dailyReport   DailyWorkReport? @relation(fields: [dailyReportId], references: [id], onDelete: Cascade)
+
+  visitReportId Int?
+  visitReport   CustomerVisitReport? @relation(fields: [visitReportId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([uploadedById])
+  @@index([recordType, recordId])
+  @@index([attendanceId])
+  @@index([dailyReportId])
+  @@index([visitReportId])
+}
+
+// =====================================================
+// PRODUCT CATEGORY
+// =====================================================
+
+model ProductCategory {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  description String?
+
+  // Category model numbers stored as JSON string.
+  // Example: ["1530", "3040", "5060"]
+  models String @default("[]")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products        Product[]
+  additionalItems ProductAdditionalItem[]
+}
+
+model AttachProductCategory {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  modelNumber String?
+  description String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+}
+
+// =====================================================
+// PRODUCT / MACHINE
+// =====================================================
+
+model Product {
+  id           Int     @id @default(autoincrement())
+  name         String
+  description  String?
+  unit         String?
+  price        Float   @default(0)
+  priceEntered Boolean @default(true)
+  productType  String  @default("MAIN")
+
+  // ===================================================
+  // CATEGORY
+  // ===================================================
+
+  categoryId Int?
+  category   ProductCategory? @relation(fields: [categoryId], references: [id])
+
+  attachProductCategoryId Int?
+  attachProductCategory   AttachProductCategory? @relation(fields: [attachProductCategoryId], references: [id], onDelete: Restrict)
+
+  // ===================================================
+  // MODEL
+  // ===================================================
+
+  model String?
+
+  // ===================================================
+  // SPECIFICATIONS
+  // ===================================================
+
+  effectiveWidth  String?
+  effectiveLength String?
+  fullWidth       String?
+  sourcePower     String?
+  fullLength      String?
+
+  // ===================================================
+  // MACHINE IMAGE
+  // ===================================================
+
+  machineImage String?
+
+  // ===================================================
+  // INCLUDED ITEMS
+  // ===================================================
+
+  includedItems ProductIncludedItem[]
+
+  // ===================================================
+  // TECHNICAL CONTENT
+  // ===================================================
+
+  technicalContentBlocks ProductTechnicalContentBlock[]
+  attachments            ProductAttachment[]            @relation("MainProductAttachments")
+  attachedToProducts     ProductAttachment[]            @relation("AttachProductReference")
+  quotationAttachments   QuotationItemAttachment[]
+
+  // ===================================================
+  // QUOTATION RELATION
+  // ===================================================
+
+  quotationItems QuotationItem[]
+
+  // ===================================================
+  // TIMESTAMPS
+  // ===================================================
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([attachProductCategoryId])
+}
+
+model ProductAttachment {
+  id Int @id @default(autoincrement())
+
+  mainProductId Int
+  mainProduct   Product @relation("MainProductAttachments", fields: [mainProductId], references: [id], onDelete: Cascade)
+
+  attachProductId Int
+  attachProduct   Product @relation("AttachProductReference", fields: [attachProductId], references: [id], onDelete: Cascade)
+
+  sortOrder               Int     @default(0)
+  quantity                Float   @default(1)
+  includeTechnicalContent Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([mainProductId, attachProductId])
+  @@index([mainProductId, sortOrder])
+  @@index([attachProductId])
+}
+
+// =====================================================
+// PRODUCT TECHNICAL CONTENT BLOCK
+// =====================================================
+
+model ProductTechnicalContentBlock {
+  id Int @id @default(autoincrement())
+
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  type      String
+  sortOrder Int    @default(0)
+  content   String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+  @@index([productId, sortOrder])
+}
+
+// =====================================================
+// PRODUCT INCLUDED ITEM
+// =====================================================
+
+model ProductIncludedItem {
+  id Int @id @default(autoincrement())
+
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  itemNumber  Int?
+  name        String
+  description String?
+
+  quantity Float?
+  unit     String?
+
+  price Float @default(0)
+
+  status String? @default("Included")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// =====================================================
+// CATEGORY-WISE ADDITIONAL / OPTIONAL ITEMS
+// =====================================================
+
+model ProductAdditionalItem {
+  id Int @id @default(autoincrement())
+
+  categoryId Int
+  category   ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String?
+
+  unit  String?
+  price Float   @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  quotationAdditionalItems QuotationAdditionalItem[]
+}
+
+// =====================================================
+// QUOTATION
+// =====================================================
+
+model Quotation {
+  id              Int    @id @default(autoincrement())
+  quotationNumber String @unique
+
+  date       DateTime
+  validUntil DateTime?
+
+  // ===================================================
+  // CUSTOMER
+  // ===================================================
+
+  customerId Int
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  salespersonId Int?
+  salesperson   Salesperson? @relation(fields: [salespersonId], references: [id], onDelete: SetNull)
+
+  createdByUserId Int?
+  createdByUser   User? @relation("QuotationCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  // ===================================================
+  // ITEMS
+  // ===================================================
+
+  items           QuotationItem[]
+  additionalItems QuotationAdditionalItem[]
+
+  // ===================================================
+  // TOTALS
+  // ===================================================
+
+  subtotal   Float
+  discount   Float @default(0)
+  gst        Float @default(0)
+  grandTotal Float
+
+  // ===================================================
+  // EXTRA CONTENT
+  // ===================================================
+
+  salespersonName   String @default("AJAY SURYA")
+  salespersonMobile String @default("+91 96252 11358")
+  timeOfShipment    String @default("45 Days After Receipt of Your Firm Order with Advance Payment")
+  termsOfPayment    String @default("100% Advance Payment with All Applicable Taxes Before Dispatch.")
+
+  amountInWords String?
+  terms         String?
+  notes         String?
+
+  // ===================================================
+  // TIMESTAMPS
+  // ===================================================
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([salespersonId])
+  @@index([createdByUserId])
+}
+
+// =====================================================
+// QUOTATION ITEM
+// =====================================================
+
+model QuotationItem {
+  id Int @id @default(autoincrement())
+
+  // ===================================================
+  // QUOTATION RELATION
+  // ===================================================
+
+  quotationId Int
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  // ===================================================
+  // PRODUCT RELATION
+  // ===================================================
+
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+
+  // ===================================================
+  // QUOTATION SNAPSHOT DATA
+  // ===================================================
+
+  productName String?
+  model       String?
+
+  machineImage String?
+
+  // ===================================================
+  // SNAPSHOT SPECIFICATIONS
+  // ===================================================
+
+  specifications String?
+
+  // ===================================================
+  // SNAPSHOT INCLUDED ITEMS
+  // ===================================================
+
+  includedItems String?
+
+  // ===================================================
+  // TECHNICAL CONTENT SNAPSHOT
+  // ===================================================
+
+  technicalContentBlocks QuotationTechnicalContentBlock[]
+  attachments            QuotationItemAttachment[]
+
+  // ===================================================
+  // QUOTATION ITEM FIELDS
+  // ===================================================
+
+  description String?
+
+  quantity  Float
+  unitPrice Float
+  amount    Float
+}
+
+model QuotationItemAttachment {
+  id Int @id @default(autoincrement())
+
+  quotationItemId Int
+  quotationItem   QuotationItem @relation(fields: [quotationItemId], references: [id], onDelete: Cascade)
+
+  sourceProductId Int?
+  sourceProduct   Product? @relation(fields: [sourceProductId], references: [id], onDelete: SetNull)
+
+  productName            String
+  model                  String?
+  categoryName           String?
+  description            String?
+  machineImage           String?
+  specifications         String?
+  includedItems          String?
+  technicalContentBlocks String?
+
+  quantity                Float   @default(1)
+  unit                    String?
+  unitPrice               Float?
+  amount                  Float   @default(0)
+  includeTechnicalContent Boolean @default(true)
+  chargeSeparately        Boolean @default(false)
+  sortOrder               Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([quotationItemId, sortOrder])
+  @@index([sourceProductId])
+}
+
+// =====================================================
+// QUOTATION TECHNICAL CONTENT BLOCK
+// =====================================================
+
+model QuotationTechnicalContentBlock {
+  id Int @id @default(autoincrement())
+
+  // ===================================================
+  // QUOTATION ITEM RELATION
+  // ===================================================
+
+  quotationItemId Int
+  quotationItem   QuotationItem @relation(fields: [quotationItemId], references: [id], onDelete: Cascade)
+
+  // ===================================================
+  // BLOCK DATA
+  // ===================================================
+
+  type      String
+  sortOrder Int    @default(0)
+  content   String
+
+  // ===================================================
+  // TIMESTAMPS
+  // ===================================================
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([quotationItemId])
+  @@index([quotationItemId, sortOrder])
+}
+
+// =====================================================
+// QUOTATION ADDITIONAL ITEM
+// =====================================================
+
+model QuotationAdditionalItem {
+  id Int @id @default(autoincrement())
+
+  // ===================================================
+  // QUOTATION RELATION
+  // ===================================================
+
+  quotationId Int
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  // ===================================================
+  // MASTER ADDITIONAL ITEM
+  // ===================================================
+
+  additionalItemId Int?
+  additionalItem   ProductAdditionalItem? @relation(fields: [additionalItemId], references: [id], onDelete: SetNull)
+
+  // ===================================================
+  // QUOTATION SNAPSHOT DATA
+  // ===================================================
+
+  name        String
+  description String?
+
+  quantity     Float   @default(1)
+  unit         String?
+  unitPrice    Float   @default(0)
+  amount       Float   @default(0)
+  isAttachment Boolean @default(false)
+
+  // ===================================================
+  // TIMESTAMPS
+  // ===================================================
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// =====================================================
+// COMPANY SETTINGS
+// =====================================================
+
+model CompanySettings {
+  id Int @id @default(autoincrement())
+
+  // ===================================================
+  // DASHBOARD SETTINGS
+  // ===================================================
+
+  dashboardLogo        String?
+  dashboardCompanyName String?
+  dashboardAddress     String?
+  dashboardPhone       String?
+  dashboardEmail       String?
+  dashboardWebsite     String?
+
+  // ===================================================
+  // ESTIMATE / QUOTATION SETTINGS
+  // ===================================================
+
+  estimateLogo        String?
+  estimateCompanyName String?
+  estimateAddress     String?
+  estimatePhone       String?
+  estimateEmail       String?
+  estimateWebsite     String?
+  estimateGstin       String?
+  estimateCin         String?
+
+  // ===================================================
+  // TIMESTAMPS
+  // ===================================================
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

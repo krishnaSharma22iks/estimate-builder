@@ -1,0 +1,390 @@
+.sales-estimates-page {
+  width: min(100%, 1440px);
+  margin: 0 auto;
+  padding: 28px;
+  color: #202124;
+}
+
+.sales-estimates-header,
+.sales-estimates-table-heading,
+.sales-estimate-person-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.sales-estimates-header {
+  margin-bottom: 24px;
+}
+
+.sales-estimates-eyebrow {
+  color: #be1e37;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.sales-estimates-header h1 {
+  margin: 6px 0;
+  font-size: clamp(24px, 3vw, 32px);
+}
+
+.sales-estimates-header p,
+.sales-estimates-table-heading p {
+  margin: 0;
+  color: #72757a;
+}
+
+.sales-estimates-back,
+.sales-estimates-state a {
+  color: #b81732;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.sales-estimates-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 18px;
+}
+
+.sales-estimate-person-card,
+.sales-estimates-table-card,
+.sales-estimates-state {
+  border: 1px solid #e8e8ea;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 7px 24px rgba(20, 20, 20, 0.045);
+}
+
+.sales-estimate-person-card {
+  padding: 20px;
+}
+
+.sales-estimate-person-heading {
+  justify-content: flex-start;
+}
+
+.sales-estimate-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff0f2;
+  color: #bd1e38;
+  font-weight: 850;
+}
+
+.sales-estimate-person-heading h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.sales-estimate-person-heading p {
+  margin: 0;
+  color: #72757a;
+  font-size: 13px;
+}
+
+.sales-estimate-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 20px 0 16px;
+  padding: 13px 0;
+  border-top: 1px solid #eee;
+  border-bottom: 1px solid #eee;
+  color: #65686d;
+  font-size: 13px;
+}
+
+.sales-estimate-count strong {
+  color: #202124;
+  font-size: 22px;
+}
+
+.sales-estimates-primary-action,
+.sales-estimates-actions a,
+.sales-estimates-error button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #c61d3b;
+  border-radius: 7px;
+  background: #c61d3b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sales-estimates-primary-action {
+  width: 100%;
+  min-height: 38px;
+}
+
+.sales-estimates-table-card {
+  overflow: hidden;
+}
+
+.sales-estimates-table-heading {
+  padding: 20px;
+}
+
+.sales-estimates-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #eee;
+  background: #fff;
+}
+
+.sales-estimates-filters label {
+  display: grid;
+  min-width: 145px;
+  gap: 6px;
+}
+
+.sales-estimates-filters label span {
+  color: #62646a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sales-estimates-filters input,
+.sales-estimates-filters select {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid #dedee1;
+  border-radius: 7px;
+  background: #fff;
+  color: #202124;
+  font: inherit;
+  font-size: 13px;
+}
+
+.sales-estimates-clear-filters {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #c61d3b;
+  border-radius: 7px;
+  background: #fff;
+  color: #b81732;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sales-estimates-clear-filters:disabled {
+  border-color: #dedee1;
+  color: #999;
+  cursor: not-allowed;
+}
+
+.sales-estimates-export-button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #a51630;
+  border-radius: 7px;
+  background: #c61d3b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sales-estimates-export-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sales-estimates-export-message {
+  margin: 0;
+  padding: 0 20px 14px;
+  color: #62646a;
+  font-size: 13px;
+}
+
+.sales-estimates-table-heading h2 {
+  margin: 0 0 5px;
+  font-size: 19px;
+}
+
+.sales-estimates-table-heading p {
+  font-size: 13px;
+}
+
+.sales-estimates-lifetime-count {
+  display: inline-block;
+  margin-left: 12px;
+  color: #777a80;
+}
+
+.sales-estimates-search {
+  display: flex;
+  align-items: center;
+  width: min(100%, 380px);
+  min-height: 40px;
+  padding: 0 11px;
+  gap: 8px;
+  border: 1px solid #dedee1;
+  border-radius: 8px;
+}
+
+.sales-estimates-search span {
+  color: #8a8c91;
+  font-size: 20px;
+}
+
+.sales-estimates-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  color: #202124;
+  font: inherit;
+  font-size: 13px;
+}
+
+.sales-estimates-table-wrap {
+  overflow-x: auto;
+}
+
+.sales-estimates-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.sales-estimates-table th {
+  padding: 12px 15px;
+  background: #faf7f8;
+  color: #62646a;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sales-estimates-table td {
+  padding: 14px 15px;
+  border-top: 1px solid #eee;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.sales-estimates-table td strong,
+.sales-estimates-table td small {
+  display: block;
+}
+
+.sales-estimates-table td small {
+  margin-top: 4px;
+  color: #777a80;
+  font-size: 11px;
+}
+
+.sales-estimates-number {
+  color: #b81732;
+  font-weight: 800;
+}
+
+.sales-estimates-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.sales-estimates-actions a {
+  min-width: 44px;
+  min-height: 29px;
+  padding: 0 8px;
+}
+
+.sales-estimates-actions a:nth-child(2) {
+  border-color: #d9d9dc;
+  background: #fff;
+  color: #44464a;
+}
+
+.sales-estimates-actions a:nth-child(3) {
+  border-color: #9c132a;
+  background: #9c132a;
+}
+
+.sales-estimates-empty {
+  padding: 32px !important;
+  color: #777a80;
+  text-align: center;
+}
+
+.sales-estimates-state {
+  padding: 34px;
+  color: #6c6f74;
+  text-align: center;
+}
+
+.sales-estimates-state h2 {
+  margin: 0 0 8px;
+  color: #202124;
+}
+
+.sales-estimates-state p {
+  margin: 0 0 16px;
+}
+
+.sales-estimates-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding: 13px 16px;
+  border: 1px solid #f2c9ce;
+  border-radius: 8px;
+  background: #fff4f5;
+  color: #a7162f;
+}
+
+.sales-estimates-error button {
+  padding: 7px 12px;
+}
+
+@media (max-width: 680px) {
+  .sales-estimates-page {
+    padding: 18px 12px;
+  }
+
+  .sales-estimates-header,
+  .sales-estimates-table-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .sales-estimates-filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sales-estimates-filters label {
+    min-width: 0;
+  }
+
+  .sales-estimates-clear-filters {
+    align-self: flex-start;
+  }
+
+  .sales-estimates-lifetime-count {
+    margin-left: 6px;
+  }
+
+  .sales-estimates-search {
+    width: 100%;
+  }
+
+  .sales-estimates-table {
+    min-width: 850px;
+  }
+}

@@ -1,0 +1,1657 @@
+import prisma from "../config/database.js";
+
+// =====================================================
+// HELPERS
+// =====================================================
+
+const toNumber = (value, fallback = 0) => {
+  if (value === undefined || value === null || value === "") {
+    return fallback;
+  }
+
+  const number = Number(value);
+
+  return Number.isFinite(number) ? number : fallback;
+};
+
+const toNullableString = (value) => {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+
+  return String(value).trim() || null;
+};
+
+const toStringValue = (value, fallback = "") => {
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+
+  return String(value).trim();
+};
+
+const toQuantity = (value, fallback = 1) => {
+  if (value === undefined || value === null || value === "") {
+    return fallback;
+  }
+
+  const number = Number(value);
+
+  return Number.isFinite(number) ? number : fallback;
+};
+
+// =====================================================
+// CATEGORY HELPER
+// =====================================================
+//
+// Frontend can send either:
+//
+// categoryId: 1
+//
+// OR
+//
+// category: "CNC Laser"
+//
+// This keeps old frontend logic working.
+// =====================================================
+
+const resolveCategoryId = async ({ categoryId, category }) => {
+  // ---------------------------------------------
+  // If categoryId is already provided
+  // ---------------------------------------------
+
+  if (
+    categoryId !== undefined &&
+    categoryId !== null &&
+    categoryId !== ""
+  ) {
+    const numericCategoryId = Number(categoryId);
+
+    if (!Number.isInteger(numericCategoryId)) {
+      throw new Error("INVALID_CATEGORY_ID");
+    }
+
+    const existingCategory =
+      await prisma.productCategory.findUnique({
+        where: {
+          id: numericCategoryId,
+        },
+      });
+
+    if (!existingCategory) {
+      throw new Error("CATEGORY_NOT_FOUND");
+    }
+
+    return numericCategoryId;
+  }
+
+  // ---------------------------------------------
+  // Backward compatibility:
+  // category: "CNC Laser"
+  // ---------------------------------------------
+
+  if (category !== undefined && category !== null) {
+    const categoryName = String(category).trim();
+
+    if (!categoryName) {
+      return null;
+    }
+
+    let existingCategory =
+      await prisma.productCategory.findUnique({
+        where: {
+          name: categoryName,
+        },
+      });
+
+    // Automatically create category if it doesn't exist.
+    if (!existingCategory) {
+      existingCategory =
+        await prisma.productCategory.create({
+          data: {
+            name: categoryName,
+          },
+        });
+    }
+
+    return existingCategory.id;
+  }
+
+  return null;
+};
+
+// =====================================================
+// INCLUDED ITEM NORMALIZER
+// =====================================================
+
+const normalizeIncludedItem = (item, index = 0) => {
+  const name = toStringValue(item?.name);
+
+  if (!name) {
+    throw new Error(
+      `INCLUDED_ITEM_NAME_REQUIRED_${index + 1}`
+    );
+  }
+
+  const price =
+    item?.price === "" ||
+    item?.price === undefined ||
+    item?.price === null
+      ? 0
+      : Number(item.price);
+
+  if (!Number.isFinite(price)) {
+    throw new Error(
+      `INVALID_INCLUDED_ITEM_PRICE_${index + 1}`
+    );
+  }
+
+  return {
+    itemNumber:
+      item?.itemNumber === "" ||
+      item?.itemNumber === undefined ||
+      item?.itemNumber === null
+        ? index + 1
+        : Number(item.itemNumber),
+
+    name,
+
+    description:
+      toNullableString(item?.description),
+
+    quantity:
+      item?.quantity === "" ||
+      item?.quantity === undefined ||
+      item?.quantity === null
+        ? null
+        : toQuantity(item.quantity, 1),
+
+    unit:
+      toNullableString(item?.unit),
+
+    price,
+
+    status:
+      toStringValue(item?.status, "Included") ||
+      "Included",
+  };
+};
+
+// =====================================================
+// ADDITIONAL ITEM NORMALIZER
+// =====================================================
+
+const normalizeAdditionalItem = (item, index = 0) => {
+  const name = toStringValue(item?.name);
+
+  if (!name) {
+    throw new Error(
+      `ADDITIONAL_ITEM_NAME_REQUIRED_${index + 1}`
+    );
+  }
+
+  const price =
+    item?.price === "" ||
+    item?.price === undefined ||
+    item?.price === null
+      ? 0
+      : Number(item.price);
+
+  if (!Number.isFinite(price)) {
+    throw new Error(
+      `INVALID_ADDITIONAL_ITEM_PRICE_${index + 1}`
+    );
+  }
+
+  return {
+    name,
+
+    description:
+      toNullableString(item?.description),
+
+    unit:
+      toNullableString(item?.unit),
+
+    price,
+  };
+};
+
+// =====================================================
+// PRODUCT INCLUDE
+// =====================================================
+
+const productInclude = {
+  category: true,
+
+  includedItems: {
+    orderBy: [
+      {
+        itemNumber: "asc",
+      },
+      {
+        id: "asc",
+      },
+    ],
+  },
+};
+
+
+ 
+// =====================================================
+// GET ALL PRODUCTS
+// =====================================================
+
+export const getProducts = async (req, res) => {
+  try {
+    const products = await prisma.product.findMany({
+      include: productInclude,
+
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    res.status(200).json(products);
+  } catch (error) {
+    console.error("Get products error:", error);
+
+    res.status(500).json({
+      message: "Failed to fetch products",
+    });
+  }
+};
+
+// =====================================================
+// GET SINGLE PRODUCT
+// =====================================================
+
+export const getProductById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const productId = Number(id);
+
+    if (!Number.isInteger(productId)) {
+      return res.status(400).json({
+        message: "Invalid product ID",
+      });
+    }
+
+    const product = await prisma.product.findUnique({
+      where: {
+        id: productId,
+      },
+
+      include: productInclude,
+    });
+
+    if (!product) {
+      return res.status(404).json({
+        message: "Product not found",
+      });
+    }
+
+    res.status(200).json(product);
+  } catch (error) {
+    console.error("Get product error:", error);
+
+    res.status(500).json({
+      message: "Failed to fetch product",
+    });
+  }
+};
+
+// =====================================================
+// CREATE PRODUCT
+// =====================================================
+
+export const createProduct = async (req, res) => {
+  try {
+    /* =================================================
+       MULTIPART FORM DATA
+    ================================================= */
+
+    let requestBody = req.body;
+
+    /*
+     * Frontend product data ko "productData"
+     * ke andar JSON string ke form mein bhej raha hai.
+     */
+    if (req.body?.productData) {
+      try {
+        requestBody = JSON.parse(
+          req.body.productData
+        );
+      } catch (error) {
+        return res.status(400).json({
+          message:
+            "Invalid product data format",
+        });
+      }
+    }
+
+    const {
+      name,
+      description,
+      unit,
+      price,
+
+      // ---------------------------------------------
+      // CATEGORY
+      // ---------------------------------------------
+
+      categoryId,
+      category,
+
+      // ---------------------------------------------
+      // MACHINE
+      // ---------------------------------------------
+
+      model,
+
+      // ---------------------------------------------
+      // SPECIFICATIONS
+      // ---------------------------------------------
+
+      effectiveWidth,
+      effectiveLength,
+      plateThickness,
+      sourcePower,
+      meltingPoint,
+
+      // ---------------------------------------------
+      // IMAGE
+      // ---------------------------------------------
+
+      machineImage,
+
+      // ---------------------------------------------
+      // INCLUDED ITEMS
+      // ---------------------------------------------
+
+      includedItems,
+    } = requestBody;
+
+
+    /* =================================================
+       MACHINE IMAGE
+    ================================================= */
+
+    /*
+     * Existing image value, if any.
+     */
+    let finalMachineImage =
+      machineImage || null;
+
+    /*
+     * If a new machine image was uploaded
+     * through multer, convert it into a
+     * Base64 Data URI.
+     */
+    if (req.file) {
+      finalMachineImage =
+        `data:${req.file.mimetype};base64,${req.file.buffer.toString(
+          "base64"
+        )}`;
+    }
+
+
+    /* =================================================
+       VALIDATION
+    ================================================= */
+
+    if (!name || !String(name).trim()) {
+      return res.status(400).json({
+        message:
+          "Product name is required",
+      });
+    }
+
+
+    if (
+      price === undefined ||
+      price === null ||
+      price === ""
+    ) {
+      return res.status(400).json({
+        message:
+          "Product price is required",
+      });
+    }
+
+
+    const numericPrice =
+      Number(price);
+
+
+    if (
+      !Number.isFinite(
+        numericPrice
+      )
+    ) {
+      return res.status(400).json({
+        message:
+          "Product price must be a valid number",
+      });
+    }
+
+
+    /* =================================================
+       CATEGORY
+    ================================================= */
+
+    let resolvedCategoryId =
+      null;
+
+
+    try {
+      resolvedCategoryId =
+        await resolveCategoryId({
+          categoryId,
+          category,
+        });
+    } catch (error) {
+
+      if (
+        error.message ===
+        "INVALID_CATEGORY_ID"
+      ) {
+        return res.status(400).json({
+          message:
+            "Invalid category ID",
+        });
+      }
+
+
+      if (
+        error.message ===
+        "CATEGORY_NOT_FOUND"
+      ) {
+        return res.status(404).json({
+          message:
+            "Category not found",
+        });
+      }
+
+
+      throw error;
+    }
+
+
+    /* =================================================
+       INCLUDED ITEMS
+    ================================================= */
+
+    let normalizedIncludedItems =
+      [];
+
+
+    if (
+      Array.isArray(
+        includedItems
+      )
+    ) {
+      try {
+
+        normalizedIncludedItems =
+          includedItems
+            .filter(
+              (item) => item
+            )
+            .map(
+              (item, index) =>
+                normalizeIncludedItem(
+                  item,
+                  index
+                )
+            );
+
+      } catch (error) {
+
+        return res.status(400).json({
+          message:
+            "Invalid included item data",
+
+          details:
+            error.message,
+        });
+      }
+    }
+
+
+    /* =================================================
+       CREATE PRODUCT
+    ================================================= */
+
+    const product =
+      await prisma.product.create({
+
+        data: {
+
+          /* -------------------------------------------
+             BASIC PRODUCT DETAILS
+          ------------------------------------------- */
+
+          name:
+            String(name).trim(),
+
+          description:
+            toNullableString(
+              description
+            ),
+
+          unit:
+            toStringValue(
+              unit,
+              "Nos"
+            ) || "Nos",
+
+          price:
+            numericPrice,
+
+
+          /* -------------------------------------------
+             CATEGORY
+          ------------------------------------------- */
+
+          categoryId:
+            resolvedCategoryId,
+
+
+          /* -------------------------------------------
+             MACHINE
+          ------------------------------------------- */
+
+          model:
+            toNullableString(
+              model
+            ),
+
+
+          /* -------------------------------------------
+             SPECIFICATIONS
+          ------------------------------------------- */
+
+          effectiveWidth:
+            toNullableString(
+              effectiveWidth
+            ),
+
+          effectiveLength:
+            toNullableString(
+              effectiveLength
+            ),
+
+          plateThickness:
+            toNullableString(
+              plateThickness
+            ),
+
+          sourcePower:
+            toNullableString(
+              sourcePower
+            ),
+
+          meltingPoint:
+            toNullableString(
+              meltingPoint
+            ),
+
+
+          /* -------------------------------------------
+             MACHINE IMAGE
+          ------------------------------------------- */
+
+          machineImage:
+            toNullableString(
+              finalMachineImage
+            ),
+
+
+          /* -------------------------------------------
+             INCLUDED ITEMS
+          ------------------------------------------- */
+
+          includedItems:
+            normalizedIncludedItems.length >
+            0
+              ? {
+                  create:
+                    normalizedIncludedItems,
+                }
+              : undefined,
+        },
+
+
+        /* -------------------------------------------
+           INCLUDE PRODUCT RELATIONS
+        ------------------------------------------- */
+
+        include:
+          productInclude,
+      });
+
+
+    /* =================================================
+       RESPONSE
+    ================================================= */
+
+    res
+      .status(201)
+      .json(product);
+
+
+  } catch (error) {
+
+    console.error(
+      "Create product error:",
+      error
+    );
+
+
+    res.status(500).json({
+
+      message:
+        "Failed to create product",
+
+      error:
+        process.env.NODE_ENV ===
+        "development"
+          ? error.message
+          : undefined,
+    });
+  }
+};
+
+// =====================================================
+// UPDATE PRODUCT
+// =====================================================
+
+export const updateProduct = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const productId = Number(id);
+
+    if (!Number.isInteger(productId)) {
+      return res.status(400).json({
+        message: "Invalid product ID",
+      });
+    }
+
+
+    /* =================================================
+       MULTIPART FORM DATA
+    ================================================= */
+
+    let requestBody = req.body;
+
+    /*
+     * Frontend product data ko "productData"
+     * ke andar JSON string ke form mein bhej sakta hai.
+     */
+    if (req.body?.productData) {
+      try {
+        requestBody = JSON.parse(
+          req.body.productData
+        );
+      } catch (error) {
+        return res.status(400).json({
+          message:
+            "Invalid product data format",
+        });
+      }
+    }
+
+
+    const {
+      name,
+      description,
+      unit,
+      price,
+
+      // ---------------------------------------------
+      // CATEGORY
+      // ---------------------------------------------
+
+      categoryId,
+      category,
+
+      // ---------------------------------------------
+      // MACHINE
+      // ---------------------------------------------
+
+      model,
+
+      // ---------------------------------------------
+      // SPECIFICATIONS
+      // ---------------------------------------------
+
+      effectiveWidth,
+      effectiveLength,
+      plateThickness,
+      sourcePower,
+      meltingPoint,
+
+      // ---------------------------------------------
+      // IMAGE
+      // ---------------------------------------------
+
+      machineImage,
+
+      // ---------------------------------------------
+      // INCLUDED ITEMS
+      // ---------------------------------------------
+
+      includedItems,
+    } = requestBody;
+
+
+    /* =================================================
+       VALIDATION
+    ================================================= */
+
+    if (!name || !String(name).trim()) {
+      return res.status(400).json({
+        message:
+          "Product name is required",
+      });
+    }
+
+
+    if (
+      price === undefined ||
+      price === null ||
+      price === ""
+    ) {
+      return res.status(400).json({
+        message:
+          "Product price is required",
+      });
+    }
+
+
+    const numericPrice =
+      Number(price);
+
+
+    if (
+      !Number.isFinite(
+        numericPrice
+      )
+    ) {
+      return res.status(400).json({
+        message:
+          "Product price must be a valid number",
+      });
+    }
+
+
+    /* =================================================
+       CHECK PRODUCT
+    ================================================= */
+
+    const existingProduct =
+      await prisma.product.findUnique({
+        where: {
+          id: productId,
+        },
+      });
+
+
+    if (!existingProduct) {
+      return res.status(404).json({
+        message:
+          "Product not found",
+      });
+    }
+
+
+    /* =================================================
+       MACHINE IMAGE
+    ================================================= */
+
+    /*
+     * IMPORTANT:
+     *
+     * Agar new image upload hui hai:
+     *     req.file -> new Base64 image
+     *
+     * Agar new image upload nahi hui:
+     *     existingProduct.machineImage
+     *     preserve rahegi.
+     */
+
+    let finalMachineImage =
+      existingProduct.machineImage;
+
+
+    /*
+     * New uploaded image
+     */
+    if (req.file) {
+      finalMachineImage =
+        `data:${req.file.mimetype};base64,${req.file.buffer.toString(
+          "base64"
+        )}`;
+    }
+
+
+    /*
+     * Agar frontend explicitly machineImage
+     * bhej raha hai, aur wo valid non-empty value hai,
+     * to usko bhi use kar sakte hain.
+     */
+    else if (
+      machineImage !== undefined &&
+      machineImage !== null &&
+      String(machineImage).trim() !== ""
+    ) {
+      finalMachineImage =
+        String(machineImage).trim();
+    }
+
+
+    /* =================================================
+       CATEGORY
+    ================================================= */
+
+    let resolvedCategoryId =
+      existingProduct.categoryId;
+
+
+    /*
+     * Only change category if frontend
+     * actually sends category/categoryId.
+     */
+
+    if (
+      categoryId !== undefined ||
+      category !== undefined
+    ) {
+      try {
+
+        resolvedCategoryId =
+          await resolveCategoryId({
+            categoryId,
+            category,
+          });
+
+      } catch (error) {
+
+        if (
+          error.message ===
+          "INVALID_CATEGORY_ID"
+        ) {
+          return res.status(400).json({
+            message:
+              "Invalid category ID",
+          });
+        }
+
+
+        if (
+          error.message ===
+          "CATEGORY_NOT_FOUND"
+        ) {
+          return res.status(404).json({
+            message:
+              "Category not found",
+          });
+        }
+
+
+        throw error;
+      }
+    }
+
+
+    /* =================================================
+       UPDATE BASIC PRODUCT DATA
+    ================================================= */
+
+    const product =
+      await prisma.product.update({
+
+        where: {
+          id: productId,
+        },
+
+
+        data: {
+
+          /* -------------------------------------------
+             BASIC PRODUCT DATA
+          ------------------------------------------- */
+
+          name:
+            String(name).trim(),
+
+          description:
+            toNullableString(
+              description
+            ),
+
+          unit:
+            toStringValue(
+              unit,
+              "Nos"
+            ) || "Nos",
+
+          price:
+            numericPrice,
+
+
+          /* -------------------------------------------
+             CATEGORY
+          ------------------------------------------- */
+
+          categoryId:
+            resolvedCategoryId,
+
+
+          /* -------------------------------------------
+             MACHINE
+          ------------------------------------------- */
+
+          model:
+            toNullableString(
+              model
+            ),
+
+
+          /* -------------------------------------------
+             SPECIFICATIONS
+          ------------------------------------------- */
+
+          effectiveWidth:
+            toNullableString(
+              effectiveWidth
+            ),
+
+          effectiveLength:
+            toNullableString(
+              effectiveLength
+            ),
+
+          plateThickness:
+            toNullableString(
+              plateThickness
+            ),
+
+          sourcePower:
+            toNullableString(
+              sourcePower
+            ),
+
+          meltingPoint:
+            toNullableString(
+              meltingPoint
+            ),
+
+
+          /* -------------------------------------------
+             MACHINE IMAGE
+          ------------------------------------------- */
+
+          machineImage:
+            toNullableString(
+              finalMachineImage
+            ),
+        },
+      });
+
+
+    /* =================================================
+       INCLUDED ITEMS
+    ================================================= */
+
+    /*
+     * If includedItems is NOT sent:
+     * existing included items remain untouched.
+     *
+     * If includedItems IS sent:
+     * existing items are replaced.
+     */
+
+    if (
+      Array.isArray(
+        includedItems
+      )
+    ) {
+
+      let normalizedIncludedItems;
+
+
+      try {
+
+        normalizedIncludedItems =
+          includedItems
+            .filter(
+              (item) => item
+            )
+            .map(
+              (item, index) =>
+                normalizeIncludedItem(
+                  item,
+                  index
+                )
+            );
+
+      } catch (error) {
+
+        return res.status(400).json({
+          message:
+            "Invalid included item data",
+
+          details:
+            error.message,
+        });
+      }
+
+
+      /* ---------------------------------------------
+         DELETE OLD INCLUDED ITEMS
+      --------------------------------------------- */
+
+      await prisma.productIncludedItem.deleteMany(
+        {
+          where: {
+            productId,
+          },
+        }
+      );
+
+
+      /* ---------------------------------------------
+         CREATE NEW INCLUDED ITEMS
+      --------------------------------------------- */
+
+      if (
+        normalizedIncludedItems.length >
+        0
+      ) {
+
+        await prisma.productIncludedItem.createMany(
+          {
+            data:
+              normalizedIncludedItems.map(
+                (item) => ({
+                  productId,
+
+                  itemNumber:
+                    item.itemNumber,
+
+                  name:
+                    item.name,
+
+                  description:
+                    item.description,
+
+                  quantity:
+                    item.quantity,
+
+                  unit:
+                    item.unit,
+
+                  price:
+                    item.price,
+
+                  status:
+                    item.status,
+                })
+              ),
+          }
+        );
+      }
+    }
+
+
+    /* =================================================
+       RETURN UPDATED PRODUCT
+    ================================================= */
+
+    const updatedProduct =
+      await prisma.product.findUnique({
+
+        where: {
+          id: productId,
+        },
+
+        include:
+          productInclude,
+      });
+
+
+    res
+      .status(200)
+      .json(
+        updatedProduct
+      );
+
+
+  } catch (error) {
+
+    console.error(
+      "Update product error:",
+      error
+    );
+
+
+    if (
+      error.code ===
+      "P2025"
+    ) {
+      return res.status(404).json({
+        message:
+          "Product not found",
+      });
+    }
+
+
+    res.status(500).json({
+
+      message:
+        "Failed to update product",
+
+      error:
+        process.env.NODE_ENV ===
+        "development"
+          ? error.message
+          : undefined,
+    });
+  }
+};
+
+// =====================================================
+// DELETE PRODUCT
+// =====================================================
+
+export const deleteProduct = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const productId = Number(id);
+
+    // =================================================
+    // VALIDATE ID
+    // =================================================
+
+    if (!Number.isInteger(productId)) {
+      return res.status(400).json({
+        message: "Invalid product ID",
+      });
+    }
+
+    // =================================================
+    // CHECK PRODUCT
+    // =================================================
+
+    const product =
+      await prisma.product.findUnique({
+        where: {
+          id: productId,
+        },
+      });
+
+    if (!product) {
+      return res.status(404).json({
+        message: "Product not found",
+      });
+    }
+
+    // =================================================
+    // CHECK QUOTATION USAGE
+    // =================================================
+
+    const quotationItem =
+      await prisma.quotationItem.findFirst({
+        where: {
+          productId,
+        },
+      });
+
+    if (quotationItem) {
+      return res.status(409).json({
+        message:
+          "This product cannot be deleted because it is already used in an existing quotation.",
+      });
+    }
+
+    // =================================================
+    // DELETE PRODUCT
+    // =================================================
+    //
+    // ProductIncludedItem automatically deletes
+    // because Product -> IncludedItem has
+    // onDelete: Cascade.
+    // =================================================
+
+    await prisma.product.delete({
+      where: {
+        id: productId,
+      },
+    });
+
+    res.status(200).json({
+      message:
+        "Product deleted successfully",
+    });
+  } catch (error) {
+    console.error(
+      "Delete product error:",
+      error
+    );
+
+    // Foreign key
+    if (error.code === "P2003") {
+      return res.status(409).json({
+        message:
+          "This product cannot be deleted because it is already used in an existing quotation.",
+      });
+    }
+
+    // Not found
+    if (error.code === "P2025") {
+      return res.status(404).json({
+        message: "Product not found",
+      });
+    }
+
+    res.status(500).json({
+      message: "Failed to delete product",
+    });
+  }
+};
+
+// =====================================================
+// GET INCLUDED ITEMS OF A PRODUCT
+// =====================================================
+
+export const getProductIncludedItems = async (
+  req,
+  res
+) => {
+  try {
+    const productId = Number(
+      req.params.id
+    );
+
+    if (!Number.isInteger(productId)) {
+      return res.status(400).json({
+        message: "Invalid product ID",
+      });
+    }
+
+    const product =
+      await prisma.product.findUnique({
+        where: {
+          id: productId,
+        },
+      });
+
+    if (!product) {
+      return res.status(404).json({
+        message: "Product not found",
+      });
+    }
+
+    const items =
+      await prisma.productIncludedItem.findMany(
+        {
+          where: {
+            productId,
+          },
+
+          orderBy: [
+            {
+              itemNumber: "asc",
+            },
+            {
+              id: "asc",
+            },
+          ],
+        }
+      );
+
+    res.status(200).json(items);
+  } catch (error) {
+    console.error(
+      "Get included items error:",
+      error
+    );
+
+    res.status(500).json({
+      message:
+        "Failed to fetch included items",
+    });
+  }
+};
+
+// =====================================================
+// ADD INCLUDED ITEM
+// =====================================================
+
+export const addProductIncludedItem = async (
+  req,
+  res
+) => {
+  try {
+    const productId = Number(
+      req.params.id
+    );
+
+    if (!Number.isInteger(productId)) {
+      return res.status(400).json({
+        message: "Invalid product ID",
+      });
+    }
+
+    const product =
+      await prisma.product.findUnique({
+        where: {
+          id: productId,
+        },
+      });
+
+    if (!product) {
+      return res.status(404).json({
+        message: "Product not found",
+      });
+    }
+
+    const {
+      itemNumber,
+      name,
+      description,
+      quantity,
+      unit,
+      price,
+      status,
+    } = req.body;
+
+    if (!name || !String(name).trim()) {
+      return res.status(400).json({
+        message:
+          "Included item name is required",
+      });
+    }
+
+    const numericPrice =
+      price === "" ||
+      price === undefined ||
+      price === null
+        ? 0
+        : Number(price);
+
+    if (!Number.isFinite(numericPrice)) {
+      return res.status(400).json({
+        message:
+          "Included item price must be a valid number",
+      });
+    }
+
+    const item =
+      await prisma.productIncludedItem.create(
+        {
+          data: {
+            productId,
+
+            itemNumber:
+              itemNumber === undefined ||
+              itemNumber === null ||
+              itemNumber === ""
+                ? null
+                : Number(itemNumber),
+
+            name:
+              String(name).trim(),
+
+            description:
+              toNullableString(
+                description
+              ),
+
+            quantity:
+              quantity === undefined ||
+              quantity === null ||
+              quantity === ""
+                ? null
+                : toQuantity(
+                    quantity,
+                    1
+                  ),
+
+            unit:
+              toNullableString(unit),
+
+            price:
+              numericPrice,
+
+            status:
+              toStringValue(
+                status,
+                "Included"
+              ) ||
+              "Included",
+          },
+        }
+      );
+
+    res.status(201).json(item);
+  } catch (error) {
+    console.error(
+      "Add included item error:",
+      error
+    );
+
+    res.status(500).json({
+      message:
+        "Failed to add included item",
+    });
+  }
+};
+
+// =====================================================
+// UPDATE INCLUDED ITEM
+// =====================================================
+
+export const updateProductIncludedItem =
+  async (req, res) => {
+    try {
+      const itemId = Number(
+        req.params.itemId
+      );
+
+      if (!Number.isInteger(itemId)) {
+        return res.status(400).json({
+          message:
+            "Invalid included item ID",
+        });
+      }
+
+      const existingItem =
+        await prisma.productIncludedItem.findUnique(
+          {
+            where: {
+              id: itemId,
+            },
+          }
+        );
+
+      if (!existingItem) {
+        return res.status(404).json({
+          message:
+            "Included item not found",
+        });
+      }
+
+      const {
+        itemNumber,
+        name,
+        description,
+        quantity,
+        unit,
+        price,
+        status,
+      } = req.body;
+
+      if (
+        !name ||
+        !String(name).trim()
+      ) {
+        return res.status(400).json({
+          message:
+            "Included item name is required",
+        });
+      }
+
+      const numericPrice =
+        price === "" ||
+        price === undefined ||
+        price === null
+          ? 0
+          : Number(price);
+
+      if (!Number.isFinite(numericPrice)) {
+        return res.status(400).json({
+          message:
+            "Included item price must be a valid number",
+        });
+      }
+
+      const item =
+        await prisma.productIncludedItem.update(
+          {
+            where: {
+              id: itemId,
+            },
+
+            data: {
+              itemNumber:
+                itemNumber === undefined ||
+                itemNumber === null ||
+                itemNumber === ""
+                  ? null
+                  : Number(itemNumber),
+
+              name:
+                String(name).trim(),
+
+              description:
+                toNullableString(
+                  description
+                ),
+
+              quantity:
+                quantity === undefined ||
+                quantity === null ||
+                quantity === ""
+                  ? null
+                  : toQuantity(
+                      quantity,
+                      1
+                    ),
+
+              unit:
+                toNullableString(unit),
+
+              price:
+                numericPrice,
+
+              status:
+                toStringValue(
+                  status,
+                  "Included"
+                ) ||
+                "Included",
+            },
+          }
+        );
+
+      res.status(200).json(item);
+    } catch (error) {
+      console.error(
+        "Update included item error:",
+        error
+      );
+
+      if (error.code === "P2025") {
+        return res.status(404).json({
+          message:
+            "Included item not found",
+        });
+      }
+
+      res.status(500).json({
+        message:
+          "Failed to update included item",
+      });
+    }
+  };
+
+// =====================================================
+// DELETE INCLUDED ITEM
+// =====================================================
+
+export const deleteProductIncludedItem =
+  async (req, res) => {
+    try {
+      const itemId = Number(
+        req.params.itemId
+      );
+
+      if (!Number.isInteger(itemId)) {
+        return res.status(400).json({
+          message:
+            "Invalid included item ID",
+        });
+      }
+
+      const existingItem =
+        await prisma.productIncludedItem.findUnique(
+          {
+            where: {
+              id: itemId,
+            },
+          }
+        );
+
+      if (!existingItem) {
+        return res.status(404).json({
+          message:
+            "Included item not found",
+        });
+      }
+
+      await prisma.productIncludedItem.delete(
+        {
+          where: {
+            id: itemId,
+          },
+        }
+      );
+
+      res.status(200).json({
+        message:
+          "Included item deleted successfully",
+      });
+    } catch (error) {
+      console.error(
+        "Delete included item error:",
+        error
+      );
+
+      if (error.code === "P2025") {
+        return res.status(404).json({
+          message:
+            "Included item not found",
+        });
+      }
+
+      res.status(500).json({
+        message:
+          "Failed to delete included item",
+      });
+    }
+  };

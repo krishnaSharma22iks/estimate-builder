@@ -1,0 +1,220 @@
+.attach-product-selector {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid #e4e6eb;
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.attach-product-selector label,
+.quotation-attachment-card label,
+.product-master-attachment label {
+  display: grid;
+  gap: 6px;
+  color: #555b65;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.attach-product-selector select,
+.attach-product-selector input,
+.quotation-attachment-card input:not([type="checkbox"]),
+.product-master-attachment input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #d9dde4;
+  border-radius: 7px;
+  background: #fff;
+  color: #21242a;
+  font: inherit;
+  font-weight: 400;
+}
+
+.attach-product-selector button,
+.quotation-attachment-actions button,
+.product-master-attachment-actions button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #c8102e;
+  border-radius: 7px;
+  background: #fff;
+  color: #b5121b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.attach-product-selector button:disabled,
+.quotation-attachment-actions button:disabled,
+.product-master-attachment-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.quotation-attachments {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.quotation-attachments-heading h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.quotation-attachments-heading p {
+  margin: 5px 0 0;
+  color: #737985;
+  font-size: 12px;
+}
+
+.quotation-attachment-card,
+.product-master-attachment {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.4fr) minmax(90px, 0.6fr) minmax(150px, 1fr) minmax(145px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 13px;
+  border: 1px solid #e8e9ed;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.quotation-attachment-card {
+  grid-template-columns:
+    minmax(150px, 1.3fr)
+    minmax(95px, 0.55fr)
+    minmax(180px, 1fr)
+    minmax(150px, 1fr)
+    minmax(170px, 1fr)
+    auto;
+}
+
+.quotation-attachment-title {
+  display: grid;
+  gap: 5px;
+  align-self: center;
+  font-size: 13px;
+}
+
+.quotation-attachment-title span {
+  color: #737985;
+  font-size: 11px;
+}
+
+.quotation-attachment-include {
+  display: flex !important;
+  align-items: center;
+  gap: 7px !important;
+}
+
+.quotation-attachment-actions,
+.product-master-attachment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quotation-attachment-actions button,
+.product-master-attachment-actions button {
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.quotation-attachment-technical {
+  grid-column: 1 / -1;
+  border-top: 1px solid #eceef1;
+  padding-top: 10px;
+}
+
+.quotation-attachment-technical summary {
+  color: #414650;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quotation-attachment-technical-block {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.quotation-attachment-technical-block input,
+.quotation-attachment-technical-block textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #d9dde4;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.quotation-attachment-technical-block textarea {
+  min-height: 86px;
+  resize: vertical;
+}
+
+.product-master-attachment {
+  grid-template-columns: minmax(150px, 1fr) 120px minmax(170px, 1fr) auto;
+}
+
+.product-master-attachment > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.product-master-attachment > div:first-child span {
+  color: #737985;
+  font-size: 11px;
+}
+
+.product-master-attachments {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.product-master-include {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.product-master-attachment input[type="checkbox"],
+.quotation-attachment-include input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}
+
+.quotation-attachment-technical > label {
+  margin-top: 10px;
+}
+
+.quotation-attachment-technical textarea {
+  min-height: 60px;
+  padding: 8px;
+  border: 1px solid #d9dde4;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+}
+
+@media (max-width: 800px) {
+  .attach-product-selector,
+  .quotation-attachment-card,
+  .product-master-attachment {
+    grid-template-columns: 1fr;
+  }
+}
