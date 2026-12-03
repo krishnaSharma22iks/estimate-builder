@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "../services/api";
+import { apiFetch, API_BASE_URL } from "../services/api";
 import "./AttachProductCategories.css";
 
-const CATEGORY_API = "http://localhost:5000/api/attach-product-categories";
+const CATEGORY_API = `${API_BASE_URL}/attach-product-categories`;
 const EMPTY_FORM = { name: "", modelNumber: "", description: "" };
 
 export default function AttachProductCategories() {

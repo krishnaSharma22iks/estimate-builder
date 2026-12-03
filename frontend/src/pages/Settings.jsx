@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { apiFetch as fetch } from "../services/api";
+import { apiFetch as fetch, API_BASE_URL } from "../services/api";
 
-const API_URL =
-  "http://localhost:5000/api/company-settings";
+const API_URL = `${API_BASE_URL}/company-settings`;
 
 function Settings() {
   const [settings, setSettings] = useState(null);
@@ -653,7 +652,7 @@ function UserAccounts() {
     setMessage("");
     setError("");
     try {
-      const response = await fetch("http://localhost:5000/api/auth/users", {
+      const response = await fetch(`${API_BASE_URL}/auth/users`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password }),

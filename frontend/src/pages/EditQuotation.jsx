@@ -4,13 +4,13 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom";
-import { apiFetch as fetch } from "../services/api";
+import { apiFetch as fetch, API_BASE_URL } from "../services/api";
 import QuotationAttachments from "../components/QuotationAttachments.jsx";
 import { createQuotationAttachmentSnapshot } from "../utils/quotationAttachments.js";
 
 import "./EditQuotation.css";
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = API_BASE_URL;
 const DEFAULT_SALESPERSON_NAME = "AJAY SURYA";
 const DEFAULT_SALESPERSON_MOBILE = "+91 96252 11358";
 const DEFAULT_TIME_OF_SHIPMENT =

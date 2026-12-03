@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { apiFetch as fetch } from "../services/api";
+import { apiFetch as fetch, API_BASE_URL } from "../services/api";
 import { useAuth } from "../contexts/useAuth";
 
-const CATEGORY_API =
-  "http://localhost:5000/api/categories";
+const CATEGORY_API = `${API_BASE_URL}/categories`;
 
 function Category() {
   const { isSuperAdmin } = useAuth();

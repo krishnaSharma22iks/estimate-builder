@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, rmSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { after, before, test } from "node:test";
 
 const backendRoot = process.cwd();
-const databaseFileName = `.auth-integration-${process.pid}.db`;
-const databasePath = path.join(backendRoot, databaseFileName);
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const testAdminEmail = "auth-admin@example.test";
 const testAdminPassword = "Bootstrap-Admin-Password-123!";
 const testEstimatorPassword = "Initial-Estimator-Password-123!";
@@ -23,7 +21,8 @@ let receivedMessages = [];
 const smtpReply = (socket, reply) => socket.write(`${reply}\r\n`);
 
 before(async () => {
-  process.env.DATABASE_URL = `file:./${databaseFileName}`;
+  if (!testDatabaseUrl) return;
+  process.env.DATABASE_URL = testDatabaseUrl;
   process.env.BOOTSTRAP_ADMIN_NAME = "Test Super Admin";
   process.env.BOOTSTRAP_ADMIN_EMAIL = testAdminEmail;
   process.env.BOOTSTRAP_ADMIN_PASSWORD = testAdminPassword;
@@ -32,7 +31,7 @@ before(async () => {
   const prismaCli = path.join(backendRoot, "node_modules", "prisma", "build", "index.js");
   const setup = spawnSync(
     process.execPath,
-    [prismaCli, "db", "push"],
+    [prismaCli, "db", "push", "--force-reset"],
     { cwd: backendRoot, env: process.env, encoding: "utf8" }
   );
   if (setup.status !== 0) {
@@ -121,10 +120,6 @@ after(async () => {
   if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
   if (smtpServer) await new Promise((resolve) => smtpServer.close(resolve));
   if (prisma) await prisma.$disconnect();
-  for (const suffix of ["", "-journal", "-shm", "-wal"]) {
-    const file = `${databasePath}${suffix}`;
-    if (existsSync(file)) rmSync(file);
-  }
 });
 
 const callApi = async (route, { token, method = "GET", body } = {}) => {
@@ -180,7 +175,10 @@ const seedQuotation = async (creatorId, suffix, createdAt = new Date()) => {
   });
 };
 
-test("role authorization, estimate ownership, and email OTP password resets", async () => {
+test(
+  "role authorization, estimate ownership, and email OTP password resets",
+  { skip: !testDatabaseUrl && "Set TEST_DATABASE_URL to a disposable PostgreSQL database." },
+  async () => {
   const admin = await login(testAdminEmail, testAdminPassword);
   assert.equal(admin.user.role, "SUPER_ADMIN");
 
@@ -193,7 +191,8 @@ test("role authorization, estimate ownership, and email OTP password resets", as
       password: testEstimatorPassword,
       role: "SUPER_ADMIN",
     },
-  });
+    }
+  );
   assert.equal(estimatorCreate.response.status, 201);
   assert.equal(estimatorCreate.data.user.role, "ESTIMATOR");
   assert.equal("passwordHash" in estimatorCreate.data.user, false);

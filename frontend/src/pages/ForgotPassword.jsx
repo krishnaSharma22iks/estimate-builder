@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { apiFetch } from "../services/api";
+import { apiFetch, API_BASE_URL } from "../services/api";
 import "./Auth.css";
 
-const AUTH_URL = "http://localhost:5000/api/auth";
+const AUTH_URL = `${API_BASE_URL}/auth`;
 
 export default function ForgotPassword() {
   const [step, setStep] = useState("email");

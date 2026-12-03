@@ -1,5 +1,9 @@
 import axios from "axios";
 
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+).replace(/\/+$/, "");
+
 export const apiFetch = (input, options = {}) => {
   const headers = new Headers(options.headers || {});
   const token = localStorage.getItem("estimate-builder-session");
@@ -17,7 +21,7 @@ export const apiFetch = (input, options = {}) => {
 };
 
 const api = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: API_BASE_URL,
 });
 
 api.interceptors.request.use((config) => {

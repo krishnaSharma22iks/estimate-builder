@@ -1,5 +1,13 @@
 # Backend setup
 
+## PostgreSQL and Render
+
+The backend uses PostgreSQL. Set `DATABASE_URL` to the PostgreSQL connection URL supplied by your hosting provider. The first PostgreSQL deployment starts with an empty database; existing SQLite data is not migrated.
+
+The `postinstall` script generates Prisma Client. `npm start` and `npm run dev` apply pending migrations with `prisma migrate deploy` before starting the API. On Render, set the service root directory to `backend`, use `npm install` as the build command, and `npm start` as the start command.
+
+For integration tests, set `TEST_DATABASE_URL` to a separate disposable PostgreSQL database. The test setup runs `prisma db push --force-reset` against that database.
+
 ## Initial Super Admin
 
 The first account is provisioned when the backend starts and the `User` table is empty. Configure these environment variables before starting the server:
@@ -10,14 +18,13 @@ The first account is provisioned when the backend starts and the `User` table is
 
 The bootstrap password is hashed with Node.js `scrypt` before it is stored. Do not commit real credentials. Once the first account exists, these variables are no longer used to create or change accounts. Super Admins can create Estimator accounts in **Settings → User Accounts**.
 
-Run the additive Prisma migrations before starting a deployment:
+To apply pending migrations manually:
 
-```powershell
-npx prisma migrate deploy
-npx prisma generate
+```sh
+npm run db:deploy
 ```
 
-Existing quotations are preserved. Estimates created before account setup remain visible to Super Admins; new estimates are associated with their authenticated creator.
+Estimates created before account setup remain visible to Super Admins; new estimates are associated with their authenticated creator.
 
 The application did not previously include authentication or a user model; this change adds one rather than creating a second parallel identity system. Run the isolated API integration suite with `npm test` from this directory.
 
@@ -51,6 +58,6 @@ All application APIs except the health endpoint and `/api/auth` recovery/sign-in
 
 Attach Products use the shared `Product` master with `productType` set to `ATTACH`, and their categories are managed independently through `AttachProductCategory`. Attach Product masters retain the same product image and technical-content fields as main products. Main products link to them through `ProductAttachment`; the referenced master is never edited by estimate changes.
 
-The `20261202123000_separate_attach_product_categories` migration copies categories used by existing Attach Products into the dedicated table and moves those products to the new category relation; Main Product categories are left unchanged.
+The prior SQLite migration history is retained outside the active migration directory because its SQL is not compatible with PostgreSQL. The active PostgreSQL migration creates the current schema in a new database.
 
-Quotation attachments are copied into `QuotationItemAttachment` snapshots. Only snapshots explicitly marked to charge separately and carrying a positive price create an Additional Item row. Unpriced or content-only attachments remain in the estimate snapshot without affecting subtotal or GST. Apply the `20261202100000_add_attach_products` and `20261202123000_separate_attach_product_categories` migrations before using the feature.
+Quotation attachments are copied into `QuotationItemAttachment` snapshots. Only snapshots explicitly marked to charge separately and carrying a positive price create an Additional Item row. Unpriced or content-only attachments remain in the estimate snapshot without affecting subtotal or GST.

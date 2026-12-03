@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { apiFetch as fetch } from "../services/api";
+import { apiFetch as fetch, API_BASE_URL } from "../services/api";
 
 function ViewQuotation() {
   const { id } = useParams();
@@ -21,7 +21,7 @@ function ViewQuotation() {
         setError("");
 
         const response = await fetch(
-          `http://localhost:5000/api/quotations/${id}`
+          `${API_BASE_URL}/quotations/${id}`
         );
 
         const data = await response.json();
@@ -181,7 +181,7 @@ function ViewQuotation() {
     try {
       setPdfLoading(true);
       const response = await fetch(
-        `http://localhost:5000/api/quotations/${quotation.id}/pdf`,
+        `${API_BASE_URL}/quotations/${quotation.id}/pdf`,
       );
       if (!response.ok) throw new Error("Unable to generate PDF.");
       const file = await response.blob();

@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ProductList.css";
-import { apiFetch as fetch } from "../services/api";
+import { apiFetch as fetch, API_BASE_URL } from "../services/api";
 import { useAuth } from "../contexts/useAuth";
 import { filterProducts } from "../utils/productFilters.js";
 
-const PRODUCT_API = "http://localhost:5000/api/products";
-const CATEGORY_API = "http://localhost:5000/api/categories";
-const ATTACH_PRODUCT_CATEGORY_API =
-  "http://localhost:5000/api/attach-product-categories";
+const PRODUCT_API = `${API_BASE_URL}/products`;
+const CATEGORY_API = `${API_BASE_URL}/categories`;
+const ATTACH_PRODUCT_CATEGORY_API = `${API_BASE_URL}/attach-product-categories`;
 
 const getCategoryName = (product, categories = []) => {
   if (product.category?.name) {

@@ -1,14 +1,15 @@
 import { useState, useRef } from "react";
+import { API_BASE_URL } from "../services/api";
 import "./FileAttachmentUpload.css";
 
 export const getAttachmentViewUrl = (id) => {
   const token = localStorage.getItem("estimate-builder-session") || "";
-  return `http://localhost:5000/api/members/attachments/${id}/view?token=${encodeURIComponent(token)}`;
+  return `${API_BASE_URL}/members/attachments/${id}/view?token=${encodeURIComponent(token)}`;
 };
 
 export const getAttachmentDownloadUrl = (id) => {
   const token = localStorage.getItem("estimate-builder-session") || "";
-  return `http://localhost:5000/api/members/attachments/${id}/download?token=${encodeURIComponent(token)}`;
+  return `${API_BASE_URL}/members/attachments/${id}/download?token=${encodeURIComponent(token)}`;
 };
 
 export const formatFileSize = (bytes) => {

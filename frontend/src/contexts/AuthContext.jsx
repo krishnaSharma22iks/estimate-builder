@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { apiFetch } from "../services/api";
+import { apiFetch, API_BASE_URL } from "../services/api";
 import { AuthContext } from "./authContextValue";
 
 const TOKEN_KEY = "estimate-builder-session";
@@ -15,7 +15,7 @@ export function AuthProvider({ children }) {
       return;
     }
 
-    apiFetch("http://localhost:5000/api/auth/me")
+    apiFetch(`${API_BASE_URL}/auth/me`)
       .then(async (response) => {
         if (!response.ok) {
           localStorage.removeItem(TOKEN_KEY);
@@ -48,7 +48,7 @@ export function AuthProvider({ children }) {
       isEstimator: user?.role === "ESTIMATOR",
       isMember: user?.role === "MEMBER",
       async signIn(email, password) {
-        const response = await apiFetch("http://localhost:5000/api/auth/login", {
+        const response = await apiFetch(`${API_BASE_URL}/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
@@ -61,7 +61,7 @@ export function AuthProvider({ children }) {
       },
       async signOut() {
         try {
-          const response = await apiFetch("http://localhost:5000/api/auth/logout", {
+          const response = await apiFetch(`${API_BASE_URL}/auth/logout`, {
             method: "POST",
           });
           if (!response.ok) throw new Error("Unable to sign out from this session");

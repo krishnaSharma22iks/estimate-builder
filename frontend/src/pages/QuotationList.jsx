@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiFetch as fetch } from "../services/api";
+import { apiFetch as fetch, API_BASE_URL } from "../services/api";
 import "./QuotationList.css";
 
 export default function QuotationList() {
@@ -19,7 +19,7 @@ export default function QuotationList() {
         setLoading(true);
         setError("");
 
-        const response = await fetch("http://localhost:5000/api/quotations");
+        const response = await fetch(`${API_BASE_URL}/quotations`);
 
         if (!response.ok) {
           throw new Error("Failed to fetch quotations");
