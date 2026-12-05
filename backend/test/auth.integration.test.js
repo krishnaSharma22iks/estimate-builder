@@ -212,6 +212,28 @@ test(
 
   const protectedRead = await callApi("/products");
   assert.equal(protectedRead.response.status, 401);
+  assert.equal((await callApi("/mimi", {
+    method: "POST",
+    body: { message: "How do I create a quotation?" },
+  })).response.status, 401);
+  assert.equal((await callApi("/mimi", {
+    token: estimator.token,
+    method: "POST",
+    body: { message: "How do I create a quotation?" },
+  })).response.status, 403);
+  const previousGeminiKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const unconfiguredMimi = await callApi("/mimi", {
+      token: admin.token,
+      method: "POST",
+      body: { message: "How do I create a quotation?" },
+    });
+    assert.equal(unconfiguredMimi.response.status, 503);
+    assert.equal("apiKey" in unconfiguredMimi.data, false);
+  } finally {
+    if (previousGeminiKey !== undefined) process.env.GEMINI_API_KEY = previousGeminiKey;
+  }
 
   const restrictedRequests = [
     ["/auth/users", "POST", { name: "Nope", email: "nope@example.test", password: testEstimatorPassword }],

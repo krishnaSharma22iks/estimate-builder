@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/useAuth";
+import MimiAssistant from "./MimiAssistant";
 import "./AdminLayout.css";
 
 export default function AdminLayout() {
@@ -279,6 +280,8 @@ export default function AdminLayout() {
           <Outlet />
         </section>
       </main>
+
+      {isSuperAdmin && <MimiAssistant />}
     </div>
   );
 }

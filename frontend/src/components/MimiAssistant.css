@@ -1,0 +1,231 @@
+.mimi-assistant {
+  position: fixed;
+  right: 24px;
+  bottom: 22px;
+  z-index: 120;
+  font-family: inherit;
+}
+
+.mimi-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 7px 16px 7px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #fff;
+  box-shadow: 0 5px 18px rgba(127, 29, 29, 0.25);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.mimi-toggle:hover,
+.mimi-send:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.mimi-toggle-face,
+.mimi-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #fff1f2;
+  color: #9f1239;
+  font-weight: 800;
+}
+
+.mimi-toggle-face {
+  width: 38px;
+  height: 38px;
+  font-size: 19px;
+}
+
+.mimi-chat {
+  position: absolute;
+  right: 0;
+  bottom: 68px;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
+  height: min(560px, calc(100dvh - 112px));
+  min-height: min(300px, calc(100dvh - 112px));
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18);
+}
+
+.mimi-chat-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fffafa;
+}
+
+.mimi-avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 20px;
+}
+
+.mimi-heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mimi-heading strong {
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.mimi-heading span {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.mimi-close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+  font: inherit;
+  font-size: 25px;
+}
+
+.mimi-close:hover {
+  background: #f1f5f9;
+}
+
+.mimi-new-chat {
+  padding: 6px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.mimi-new-chat:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.mimi-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 16px 13px;
+}
+
+.mimi-message {
+  max-width: 88%;
+  padding: 10px 12px;
+  border-radius: 13px;
+  color: #1e293b;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mimi-message-assistant {
+  align-self: flex-start;
+  border: 1px solid #f1f5f9;
+  border-bottom-left-radius: 4px;
+  background: #f8fafc;
+}
+
+.mimi-message-user {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: #b91c1c;
+  color: #fff;
+}
+
+.mimi-message-error {
+  align-self: flex-start;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.mimi-typing {
+  color: #64748b;
+  font-style: italic;
+}
+
+.mimi-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 11px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.mimi-composer textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 100px;
+  resize: vertical;
+  padding: 9px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  color: #0f172a;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.mimi-composer textarea:focus {
+  border-color: #b91c1c;
+  outline: 2px solid rgba(185, 28, 28, 0.14);
+}
+
+.mimi-send {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 9px;
+  background: #b91c1c;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mimi-send:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 480px) {
+  .mimi-assistant {
+    right: 12px;
+    bottom: 14px;
+  }
+
+  .mimi-chat {
+    right: -4px;
+    height: min(560px, calc(100dvh - 96px));
+  }
+}

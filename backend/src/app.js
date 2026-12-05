@@ -10,6 +10,7 @@ import attachProductCategoryRoutes from "./routes/attachProductCategoryRoutes.js
 import salespersonRoutes from "./routes/salespersonRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import memberActivityRoutes from "./routes/memberActivityRoutes.js";
+import mimiRoutes from "./routes/mimiRoutes.js";
 import { authenticate, requireEstimatorOrAdmin, requireSuperAdmin } from "./middleware/auth.js";
 
 const app = express();
@@ -36,6 +37,8 @@ app.use(
 // ========================================
 
 app.use("/api/auth", authRoutes);
+
+app.use("/api/mimi", authenticate, requireSuperAdmin, mimiRoutes);
 
 app.use("/api/customers", authenticate, requireEstimatorOrAdmin, customerRoutes);
 
