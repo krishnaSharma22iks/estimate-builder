@@ -1,0 +1,1494 @@
+:root {
+  color-scheme: dark;
+  --cq-red: #d64257;
+  --cq-red-dark: #a9233b;
+  --cq-red-deep: #741a2b;
+  --cq-red-soft: rgba(196, 43, 65, 0.15);
+  --cq-red-pale: rgba(196, 43, 65, 0.09);
+  --cq-white: #edf0f4;
+  --cq-bg: #090b0e;
+  --cq-surface: #111419;
+  --cq-surface-2: #171b21;
+  --cq-text: #edf0f4;
+  --cq-text-soft: #b7c0ca;
+  --cq-muted: #8d97a3;
+  --cq-border: #2a3038;
+  --cq-border-strong: #3a434e;
+  --cq-success: #69d29e;
+  --cq-success-bg: rgba(35, 136, 91, 0.16);
+  --cq-error: #f08a93;
+  --cq-error-bg: rgba(184, 48, 65, 0.16);
+  --cq-shadow-sm: 0 7px 20px rgba(0, 0, 0, 0.2);
+  --cq-shadow: 0 16px 42px rgba(0, 0, 0, 0.25);
+  --cq-shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.35);
+
+  --text-muted: #b4beca;
+  --text-secondary: #cbd2da;
+
+  --eq-red: #d64257;
+  --eq-red-dark: #a9233b;
+  --eq-red-light: #ed596c;
+  --eq-red-soft: rgba(196, 43, 65, 0.15);
+  --eq-white: #edf0f4;
+  --eq-bg: #090b0e;
+  --eq-card: rgba(17, 20, 25, 0.96);
+  --eq-text: #edf0f4;
+  --eq-text-soft: #b7c0ca;
+  --eq-text-light: #8d97a3;
+  --eq-border: #2a3038;
+  --eq-border-dark: #3a434e;
+  --eq-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+  --eq-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+#root {
+  min-height: 100vh;
+  isolation: isolate;
+}
+
+#root .app-content-viewport {
+  min-width: 0;
+  max-width: 1680px;
+  padding: clamp(16px, 2vw, 30px);
+}
+
+#root .app-content-viewport > * {
+  min-width: 0;
+}
+
+#root :is(
+  .create-quotation-page,
+  .edit-quotation-page,
+  .product-page,
+  .sales-estimates-page,
+  .attach-category-page
+) {
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: var(--text-main) !important;
+}
+
+#root :is(.members-page, .sales-team-page, .product-list-page, .category-page, .view-page) {
+  color: var(--text-main) !important;
+}
+
+#root :is(.auth-page-wrapper, .dashboard-page) {
+  color: var(--text-main);
+}
+
+#root .view-page {
+  max-width: none !important;
+  padding: 0 !important;
+}
+
+#root .auth-page-wrapper {
+  min-height: 100dvh;
+  padding: clamp(18px, 5vw, 56px) 16px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(133, 31, 49, 0.28), transparent 46%),
+    radial-gradient(ellipse at 0% 100%, rgba(70, 23, 34, 0.2), transparent 45%),
+    #090b0e;
+}
+
+#root .auth-card {
+  max-width: 460px;
+  padding: clamp(26px, 5vw, 42px);
+  background: linear-gradient(145deg, rgba(23, 27, 33, 0.98), rgba(14, 17, 21, 0.98));
+  border: 1px solid #343b45;
+  border-radius: 20px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.48), 0 0 50px rgba(117, 26, 43, 0.1);
+}
+
+#root .auth-title {
+  color: #f1f3f6;
+  letter-spacing: -0.035em;
+}
+
+#root .auth-subtitle,
+#root .auth-brand-text p,
+#root .auth-card-footer {
+  color: #9da7b2;
+}
+
+#root .auth-field label {
+  color: #c3cad2;
+}
+
+#root .auth-alert-error,
+#root .auth-alert-notice {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+#root .auth-alert-notice {
+  color: var(--success);
+  background: var(--success-bg);
+  border-color: var(--success-border);
+}
+
+#root .auth-link-text {
+  color: #f07b89;
+}
+
+#root :is(.dashboard-stats .stat-card, .dashboard-card, .quotation-card, .members-card,
+  .members-stat-card, .product-form-card, .products-list-card, .sales-estimate-person-card,
+  .sales-estimates-table-card, .sales-estimates-state, .sales-team-editor, .sales-team-directory,
+  .attach-category-form, .attach-category-list, .category-form-card, .category-list-card,
+  .content-card, .loading-card, .error-card, .customization-panel, .custom-block,
+  .included-item-card, .machine-item, .summary-box, .product-list-card) {
+  color: var(--text-main);
+  background-color: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+#root :is(.dashboard-card, .quotation-card, .members-card, .product-form-card,
+  .products-list-card, .sales-estimate-person-card, .sales-estimates-table-card,
+  .sales-team-editor, .sales-team-directory, .attach-category-form, .attach-category-list,
+  .category-form-card, .category-list-card, .content-card, .loading-card, .error-card) {
+  border-radius: var(--radius-md);
+}
+
+#root :is(.dashboard-greeting h2, .dashboard-card-header h3, .quotation-header h1,
+  .quotation-header h2, .quotation-header h3, .quotation-header h4, .quotation-header h5,
+  .quotation-header h6, .quotation-page h1, .quotation-page h2, .quotation-page h3,
+  .members-title, .members-modal-header h3, .members-empty h3, .members-user-title,
+  .sales-estimates-page h1, .sales-estimates-page h2, .sales-estimates-page h3,
+  .sales-team-page h1, .sales-team-page h2, .sales-team-page h3,
+  .product-page h1, .product-page h2, .product-page h3,
+  .product-list-page h1, .product-list-page h2, .product-list-page h3,
+  .attach-category-page h1, .attach-category-page h2, .attach-category-page h3,
+  .category-page h1, .category-page h2, .category-page h3,
+  .view-page h1, .view-page h2, .view-page h3, .view-page h4,
+  .edit-quotation-page h1, .edit-quotation-page h2, .edit-quotation-page h3,
+  .create-quotation-page h1, .create-quotation-page h2, .create-quotation-page h3) {
+  color: var(--text-main) !important;
+}
+
+#root :is(.dashboard-greeting p, .dashboard-card-header p, .quotation-header p,
+  .quotation-header small, .quotation-page p, .members-subtitle, .members-user-subtext,
+  .sales-estimates-page p, .sales-estimates-page small, .sales-team-page p,
+  .product-page p, .product-list-page p, .attach-category-page p,
+  .category-page p, .view-page p, .edit-quotation-page p, .create-quotation-page p) {
+  color: var(--text-muted);
+}
+
+#root :is(.dashboard-stats .stat-card, .members-stat-card, .quotation-stats .stat-card) {
+  background: linear-gradient(145deg, #161a20, #101317);
+  border-color: #2b323b;
+}
+
+#root :is(.quick-action, .empty-dashboard, .empty-state, .product-list-empty,
+  .empty-items, .sales-estimates-empty, .attach-category-empty, .members-empty) {
+  color: #aeb7c2;
+  background-color: #14181e;
+}
+
+#root .quick-action {
+  border-color: #2d343d;
+}
+
+#root .quick-action:hover {
+  background: #1a2027;
+  border-color: #46505c;
+}
+
+#root .quick-action strong,
+#root .empty-dashboard strong,
+#root .empty-state h3,
+#root .product-list-empty h3 {
+  color: var(--text-main);
+}
+
+#root :is(.stat-icon, .customer-avatar, .quick-action-icon, .members-tab-count,
+  .sales-estimate-avatar, .sales-team-mark, .sales-team-avatar, .model-editor-item,
+  .category-count, .included-count, .product-header-badge, .quotation-badge,
+  .customer-cell .customer-avatar, .view-page .amount-words-icon) {
+  background-color: #20262e;
+  border-color: #343d48;
+  color: #d7dde4;
+}
+
+#root :is(.dashboard-table th, .quotation-card th, .members-table th,
+  .sales-estimates-table th, .sales-team-table th, .attach-category-table th,
+  .products-table thead, .category-table th, .view-page table th) {
+  background: #191e24 !important;
+  color: #aeb7c2 !important;
+  border-color: #2a3038 !important;
+}
+
+#root :is(.dashboard-table td, .quotation-card td, .members-table td,
+  .sales-estimates-table td, .sales-team-table td, .attach-category-table td,
+  .products-table td, .category-table td, .view-page table td) {
+  color: #d4dae1;
+  border-color: #252b33 !important;
+}
+
+#root :is(.dashboard-table tr:hover td, .quotation-card tr:hover td, .members-table tr:hover td,
+  .products-table tbody tr:hover, .sales-estimates-table tr:hover td, .sales-team-table tr:hover td,
+  .category-table tr:hover td, .view-page table tr:hover td) {
+  background: #191f26 !important;
+}
+
+#root :is(.dashboard-card-header, .table-header, .members-toolbar, .members-modal-header,
+  .members-modal-footer, .members-activity-filters, .sales-estimates-table-heading,
+  .sales-estimates-filters, .sales-team-directory-heading, .attach-category-list-heading,
+  .category-list-header, .quotation-attachments-heading, .file-attachment-header) {
+  border-color: var(--border-subtle) !important;
+  background-color: #14181e;
+}
+
+#root :is(.members-tabs, .settings-tabs) {
+  border-color: var(--border-subtle);
+}
+
+#root .members-tab-btn {
+  color: #aeb7c2;
+}
+
+#root .members-tab-btn:hover {
+  color: #f1f3f6;
+}
+
+#root .members-tab-btn.is-active {
+  color: #f07b89;
+  border-bottom-color: #d64257;
+}
+
+#root .members-tab-count {
+  background: #242a32;
+  color: #c4ccd5;
+}
+
+#root .members-tab-btn.is-active .members-tab-count {
+  background: rgba(196, 43, 65, 0.18);
+  color: #ff9daa;
+}
+
+#root :is(.members-alert.is-success, .sales-team-alert.is-success, .attach-category-alert.success,
+  .category-alert.success, .product-list-alert.success, .product-alert-success, .success-message) {
+  color: #73d5a5;
+  background: rgba(35, 136, 91, 0.14);
+  border-color: rgba(75, 190, 132, 0.3);
+}
+
+#root :is(.members-alert.is-error, .sales-team-alert.is-error, .attach-category-alert.error,
+  .product-list-alert.error, .product-alert-error, .error-message, .category-alert.error) {
+  color: #ff9da7;
+  background: rgba(184, 48, 65, 0.15);
+  border-color: rgba(224, 84, 99, 0.32);
+}
+
+#root :is(.members-btn-primary, .sales-team-submit, .sales-estimates-primary-action,
+  .sales-estimates-export-button, .attach-category-form-actions button:not(.secondary),
+  .attach-category-list-heading > button, .category-save-btn, .category-add-btn,
+  .category-table .category-actions button, .product-list-page .add-product-btn,
+  .empty-add-btn, .dashboard-create-btn, .empty-create-btn, .create-btn, .retry-btn) {
+  color: #fff;
+  border-color: #bd3048;
+  background: linear-gradient(135deg, #a92138, #d64257 58%, #b92b43);
+  box-shadow: 0 7px 18px rgba(130, 24, 42, 0.2);
+}
+
+#root :is(.members-btn-secondary, .members-action-btn, .sales-team-cancel,
+  .sales-team-row-actions button, .action-btn.view-btn, .action-btn.edit-btn,
+  .attach-category-form-actions .secondary, .attach-category-actions button,
+  .category-cancel-btn, .category-model-manager button, .secondary-button,
+  .secondary-button.large-button, .text-button, .edit-product-btn, .duplicate-product-btn) {
+  color: #d1d7de;
+  border-color: #38414c;
+  background: #1a1f26;
+}
+
+#root :is(.members-btn-secondary:hover, .members-action-btn:hover, .sales-team-cancel:hover,
+  .sales-team-row-actions button:hover, .action-btn.view-btn:hover, .action-btn.edit-btn:hover,
+  .attach-category-form-actions .secondary:hover, .category-cancel-btn:hover,
+  .edit-product-btn:hover, .duplicate-product-btn:hover) {
+  color: #f4c3c9;
+  border-color: rgba(220, 73, 92, 0.45);
+  background: #242a32;
+}
+
+#root :is(.members-action-btn.is-delete, .delete-product-btn, .danger-outline-button,
+  .delete-button, .category-delete-btn) {
+  color: #ff9daa;
+  border-color: rgba(224, 84, 99, 0.32);
+  background: rgba(184, 48, 65, 0.12);
+}
+
+#root :is(.members-modal-overlay, .refresh-modal-backdrop, .attachment-lightbox-overlay,
+  .modal-overlay, [class*="modal-backdrop"]) {
+  background: rgba(2, 4, 7, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+#root :is(.members-modal-card, .refresh-modal, .attachment-lightbox-content,
+  .modal-content, [class*="modal-card"]) {
+  color: var(--text-main);
+  background: #15191f;
+  border-color: #343c46;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+}
+
+#root :is(.members-modal-header, .members-modal-footer, .attachment-lightbox-header) {
+  background: #11151a;
+  border-color: #2b323b;
+}
+
+#root :is(.members-form-group label, .members-filter-item label,
+  .sales-team-form label, .sales-estimates-filters label span,
+  .attach-category-fields label, .form-group label, .product-form-card label,
+  .product-page label, .product-list-page label, .category-field label) {
+  color: #c2cad3;
+}
+
+#root :is(.members-form-group input, .members-form-group select, .members-form-group textarea,
+  .members-filter-item select, .members-filter-item input, .sales-team-form input,
+  .sales-team-search, .sales-estimates-filters input, .sales-estimates-filters select,
+  .sales-estimates-search, .attach-category-fields input, .attach-category-fields textarea,
+  .category-field input, .category-field textarea, .product-page input, .product-page select,
+  .product-page textarea, .product-list-page input, .product-list-page select,
+  .product-list-page textarea, .form-group input, .form-group select, .form-group textarea,
+  .search-input, .table-search-input) {
+  color: #e4e9ef;
+  border-color: #343d48;
+  background-color: #101419;
+}
+
+#root :is(.members-form-group input:focus, .members-form-group select:focus,
+  .members-form-group textarea:focus, .members-filter-item select:focus,
+  .members-filter-item input:focus, .sales-team-form input:focus,
+  .sales-estimates-filters input:focus, .sales-estimates-filters select:focus,
+  .attach-category-fields input:focus, .attach-category-fields textarea:focus,
+  .category-field input:focus, .category-field textarea:focus,
+  .product-page input:focus, .product-page select:focus, .product-page textarea:focus,
+  .product-list-page input:focus, .product-list-page select:focus,
+  .product-list-page textarea:focus) {
+  border-color: #d64257;
+  box-shadow: 0 0 0 3px rgba(214, 66, 87, 0.18);
+  outline: none;
+}
+
+#root :is(.members-form-group input::placeholder, .members-form-group textarea::placeholder,
+  .sales-team-form input::placeholder, .product-list-page input::placeholder) {
+  color: #747f8b;
+}
+
+#root :is(.file-drop-zone, .attachment-chip, .attachment-chip.is-existing,
+  .attachment-icon-badge, .attachment-action-icon, .quotation-attachments,
+  .quotation-attachment-card, .product-master-attachment, .attach-product-selector,
+  .quotation-attachment-technical, .quotation-attachment-technical-block) {
+  color: var(--text-main);
+  border-color: #343c46;
+  background: #151a20;
+}
+
+#root :is(.file-attachment-title, .drop-zone-text, .attachment-name, .attachment-list-heading,
+  .quotation-attachment-title strong, .quotation-attachment-technical summary) {
+  color: #e1e6ec;
+}
+
+#root :is(.file-attachment-helper, .drop-zone-sub, .attachment-size,
+  .quotation-attachments-heading p, .quotation-attachment-title span) {
+  color: #929ca8;
+}
+
+#root .file-drop-zone:hover:not(.is-disabled),
+#root .file-drop-zone.is-dragover {
+  border-color: #d64257;
+  background: rgba(159, 36, 54, 0.14);
+}
+
+#root .attachment-lightbox-header {
+  background: #11151a;
+}
+
+#root .attachment-lightbox-title {
+  color: #edf0f4;
+}
+
+#root :is(.product-header, .product-header h1, .product-header p,
+  .product-form-card .form-card-header, .product-form-card .form-card-header h2,
+  .product-form-card .form-card-header p, .product-form-card .section-title h3,
+  .product-form-card .section-title p, .form-section, .form-card-header,
+  .form-section .section-title, .product-page .form-grid) {
+  color: var(--text-main);
+}
+
+#root .product-form-card .form-card-header {
+  background: linear-gradient(115deg, #171b21, #13171c 70%, rgba(126, 28, 45, 0.15));
+  border-color: var(--border-subtle);
+}
+
+#root .product-page .form-section {
+  border-color: var(--border-subtle);
+}
+
+#root :is(.product-header p, .form-card-header p, .section-title p,
+  .product-header-badge, .helper-text, .price-field small) {
+  color: var(--text-muted);
+}
+
+#root :is(.quotation-header, .create-quotation-page .quotation-card,
+  .create-quotation-page .machine-item, .create-quotation-page .summary-box,
+  .create-quotation-page .customization-panel, .create-quotation-page .custom-block,
+  .create-quotation-page .included-item-card, .create-quotation-page .additional-item-row,
+  .edit-quotation-page .quotation-card, .edit-quotation-page .quotation-item-card,
+  .edit-quotation-page .customization-panel, .edit-quotation-page .custom-block,
+  .edit-quotation-page .included-item-card, .edit-quotation-page .summary-box,
+  .edit-quotation-page .estimate-technical-block, .edit-quotation-page .refresh-modal) {
+  color: var(--text-main);
+  background: #14181e !important;
+  border-color: var(--border-subtle) !important;
+  box-shadow: var(--shadow-card);
+}
+
+#root :is(.create-quotation-page .quotation-header, .edit-quotation-page .page-header,
+  .create-quotation-page .section-title h2, .edit-quotation-page .section-title h2,
+  .create-quotation-page .machine-item-header h3, .edit-quotation-page .item-card-header h3,
+  .create-quotation-page .customization-header h3, .edit-quotation-page .customization-header h3,
+  .create-quotation-page .custom-block-header h4, .edit-quotation-page .custom-block-header h4,
+  .create-quotation-page .summary-row strong, .edit-quotation-page .summary-row strong,
+  .create-quotation-page .summary-info strong, .edit-quotation-page .summary-info strong,
+  .create-quotation-page .summary-grand-total, .edit-quotation-page .summary-grand-total) {
+  color: var(--text-main) !important;
+}
+
+#root :is(.create-quotation-page .quotation-header p, .create-quotation-page .section-title p,
+  .create-quotation-page .machine-item-header p, .create-quotation-page .helper-text,
+  .create-quotation-page .summary-info span, .create-quotation-page .summary-row span,
+  .edit-quotation-page .page-header p, .edit-quotation-page .section-title p,
+  .edit-quotation-page .helper-text, .edit-quotation-page .summary-row span,
+  .edit-quotation-page .summary-info) {
+  color: var(--text-muted) !important;
+}
+
+#root :is(.create-quotation-page .form-group input, .create-quotation-page .form-group select,
+  .create-quotation-page .form-group textarea, .create-quotation-page .summary-row input,
+  .create-quotation-page .rich-editor-toolbar, .create-quotation-page .rich-editor-toolbar button,
+  .create-quotation-page .rich-editor-select, .create-quotation-page .rich-editor-color-picker-label,
+  .edit-quotation-page input, .edit-quotation-page select, .edit-quotation-page textarea,
+  .edit-quotation-page .estimate-rich-toolbar button, .edit-quotation-page .estimate-rich-toolbar select,
+  .edit-quotation-page .summary-row input) {
+  color: #e4e9ef !important;
+  border-color: #343d48 !important;
+  background-color: #101419 !important;
+}
+
+#root :is(.create-quotation-page input::placeholder, .create-quotation-page textarea::placeholder,
+  .edit-quotation-page input::placeholder, .edit-quotation-page textarea::placeholder) {
+  color: #77818d !important;
+}
+
+#root :is(.create-quotation-page .customization-note, .edit-quotation-page .customization-note,
+  .create-quotation-page .quotation-dimension-summary, .edit-quotation-page .quotation-dimension-summary,
+  .create-quotation-page .amount-box, .edit-quotation-page .amount-box,
+  .create-quotation-page .quotation-number-box, .edit-quotation-page .quotation-number-box) {
+  background: rgba(156, 37, 56, 0.13) !important;
+  border-color: rgba(213, 74, 92, 0.27) !important;
+}
+
+#root :is(.create-quotation-page .secondary-button, .edit-quotation-page .secondary-button,
+  .create-quotation-page .text-button, .edit-quotation-page .text-button,
+  .create-quotation-page .customize-button, .edit-quotation-page .customize-button,
+  .create-quotation-page .danger-outline-button, .edit-quotation-page .danger-outline-button) {
+  color: #e0e5eb !important;
+  border-color: #414a55 !important;
+  background: #1b2027 !important;
+}
+
+#root :is(.create-quotation-page .primary-button, .edit-quotation-page .primary-button,
+  .create-quotation-page .small-primary-button, .edit-quotation-page .small-primary-button,
+  .create-quotation-page .quotation-actions .large-button, .edit-quotation-page .quotation-actions .large-button) {
+  color: #fff !important;
+  border-color: #c83a50 !important;
+  background: linear-gradient(135deg, #a92138, #d64257 58%, #b92b43) !important;
+}
+
+#root :is(.sales-estimates-page .sales-estimate-person-card,
+  .sales-estimates-page .sales-estimates-table-card,
+  .sales-estimates-page .sales-estimates-state) {
+  background: #14181e;
+  border-color: #2b323b;
+  box-shadow: var(--shadow-card);
+}
+
+#root :is(.sales-estimates-page .sales-estimate-count, .sales-estimates-page .sales-estimates-filters) {
+  border-color: #2b323b;
+}
+
+#root .sales-estimates-page .sales-estimate-count strong {
+  color: var(--text-main);
+}
+
+#root .sales-estimates-page .sales-estimates-state h2 {
+  color: var(--text-main);
+}
+
+#root .sales-estimates-page .sales-estimates-search input {
+  background: transparent;
+  color: var(--text-main);
+}
+
+#root .sales-estimates-page .sales-estimates-actions a:nth-child(2) {
+  color: #d2d8df;
+  border-color: #3a434e;
+  background: #1a1f26;
+}
+
+#root .sales-team-page :is(.sales-team-editor, .sales-team-directory) {
+  background: #14181e;
+  border-color: #2b323b;
+}
+
+#root .sales-team-page .sales-team-search {
+  border-color: #343d48;
+  background: #101419;
+}
+
+#root .sales-team-page .sales-team-search input {
+  background: transparent;
+  color: var(--text-main);
+}
+
+#root .sales-team-page .sales-team-table td {
+  color: #d3dae2;
+  border-color: #272d35;
+}
+
+#root .sales-team-page .sales-team-table th {
+  background: #191e24;
+  color: #aeb7c2;
+}
+
+#root .product-list-page .product-list-search,
+#root .product-list-page .category-filter,
+#root .product-list-page .product-count {
+  border-color: #343d48;
+  background: #11151a;
+  color: #e1e6ec;
+}
+
+#root .product-list-page .product-list-card {
+  background: #14181e;
+  border-color: #2b323b;
+}
+
+#root .product-list-page .products-table th {
+  color: #aeb7c2;
+  border-color: #2a3038;
+}
+
+#root .product-list-page .products-table td {
+  color: #cbd2da;
+  border-color: #252b33;
+}
+
+#root .product-list-page .table-product-image,
+#root .product-list-page .table-no-image {
+  background: #1b2027;
+  border-color: #343c46;
+}
+
+#root .product-list-page .table-product-name,
+#root .product-list-page .product-price {
+  color: #e6eaf0;
+}
+
+#root .product-list-page :is(.table-product-description, .product-list-header p) {
+  color: #929ca8;
+}
+
+#root .product-list-page .category-badge {
+  color: #ff9daa;
+  border-color: rgba(220, 73, 92, 0.3);
+  background: rgba(159, 36, 54, 0.15);
+}
+
+#root .product-list-page .included-count {
+  background: #252b33;
+  color: #d1d7de;
+}
+
+#root .attach-category-page :is(.attach-category-form, .attach-category-list) {
+  background: #14181e;
+  border-color: #2b323b;
+}
+
+#root .attach-category-page :is(.attach-category-fields input, .attach-category-fields textarea) {
+  background: #101419;
+  color: #e4e9ef;
+  border-color: #343d48;
+}
+
+#root .attach-category-page .attach-category-fields label {
+  color: #c2cad3;
+}
+
+#root .category-page :is(.category-form-card, .category-list-card) {
+  background: #14181e !important;
+  border-color: #2b323b !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+#root .category-page :is(.category-header h2, .category-form-title h3,
+  .category-list-header h3, .category-name, .model-editor-number) {
+  color: var(--text-main) !important;
+}
+
+#root .category-page :is(.category-header p, .category-form-title p,
+  .category-list-header p, .category-description, .model-empty) {
+  color: var(--text-muted) !important;
+}
+
+#root .category-page :is(.category-field input, .category-field textarea, .category-search input) {
+  color: #e4e9ef !important;
+  border-color: #343d48 !important;
+  background: #101419 !important;
+}
+
+#root .category-page :is(.model-editor-item, .model-editor-edit, .category-cancel-btn,
+  .category-table td, .category-table th) {
+  color: #d0d7df !important;
+  border-color: #343c46 !important;
+  background: #1a1f26 !important;
+}
+
+#root .category-page :is(.model-add-btn, .category-edit-btn) {
+  color: #d1d7de !important;
+  border-color: #38414c !important;
+  background: #1a1f26 !important;
+}
+
+#root .category-page :is(.model-editor-delete, .category-delete-btn) {
+  color: #ff9daa !important;
+  border-color: rgba(224, 84, 99, 0.32) !important;
+  background: rgba(184, 48, 65, 0.12) !important;
+}
+
+#root .category-page :is(.category-model-badge, .category-count) {
+  color: #ff9daa !important;
+  border-color: rgba(220, 73, 92, 0.3) !important;
+  background: rgba(159, 36, 54, 0.15) !important;
+}
+
+#root .category-page .category-table th {
+  color: #aeb7c2 !important;
+  background: #191e24 !important;
+}
+
+#root .view-page .content-card,
+#root .view-page .loading-card,
+#root .view-page .error-card {
+  color: var(--text-main) !important;
+  background: #14181e !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+#root .view-page :is(.quotation-main-card, .product-detail-card, .additional-items-card,
+  .amount-words-card, .customer-profile, .product-detail-header, .product-section,
+  .description-content, .specifications-view, .included-view-row, .additional-item-view,
+  .detail-mini-box, .amount-mini-box, .saved-description-note, .empty-items,
+  .items-heading, .summary-list, .machine-image-box, .no-image-icon,
+  .specification-view-row, .included-qty) {
+  color: var(--text-main) !important;
+  background: #171c22 !important;
+  border-color: #303741 !important;
+}
+
+#root .view-page :is(.quotation-main-card, .product-detail-card, .additional-items-card,
+  .amount-words-card, .content-card, .loading-card, .error-card) {
+  box-shadow: var(--shadow-card) !important;
+}
+
+#root .view-page :is(.card-heading, .items-heading, .product-detail-header,
+  .product-section-heading, .detail-row, .summary-row, .specification-view-row,
+  .included-view-row, .additional-item-view, .items-table th, .items-table td) {
+  border-color: #2b323b !important;
+}
+
+#root .view-page :is(.small-label, .detail-label, .detail-row strong, .summary-row,
+  .summary-row strong, .product-detail-title, .detail-section-label, .product-basic-details,
+  .spec-key, .spec-value, .included-view-content, .included-qty, .additional-item-info,
+  .additional-item-meta, .text-content, .items-table td, .table-model, .amount-value) {
+  color: #d3dae2 !important;
+}
+
+#root .view-page :is(.back-link, .quotation-number, .detail-row .discount-value,
+  .amount-value, .items-count) {
+  color: #f07b89 !important;
+}
+
+#root .view-page :is(.items-table thead, .items-table tbody tr:hover) {
+  background: #191e24 !important;
+}
+
+#root .view-page :is(.quotation-icon, .card-heading-icon, .product-detail-number,
+  .model-badge, .included-number, .item-avatar, .additional-item-number,
+  .amount-words-icon, .items-count, .quantity-badge) {
+  color: #ff9daa !important;
+  background: rgba(159, 36, 54, 0.17) !important;
+  border-color: rgba(220, 73, 92, 0.28) !important;
+}
+
+#root .view-page :is(.pdf-btn, .primary-btn) {
+  color: #fff !important;
+  background: linear-gradient(135deg, #a92138, #d64257 58%, #b92b43) !important;
+  border-color: #c83a50 !important;
+}
+
+#root .view-page .secondary-btn {
+  color: #d1d7de !important;
+  background: #1a1f26 !important;
+  border-color: #38414c !important;
+}
+
+#root .view-page .customer-profile h3,
+#root .view-page .card-heading h2 {
+  color: var(--text-main) !important;
+}
+
+#root .view-page :is(.customer-profile span, .detail-label, .small-label,
+  .card-heading p, .table-model, .empty-items) {
+  color: var(--text-muted) !important;
+}
+
+#root .view-page :is(.content-card h1, .content-card h2, .content-card h3,
+  .content-card h4, .content-card strong, .loading-card h2, .error-card h2) {
+  color: var(--text-main) !important;
+}
+
+#root .view-page :is(.content-card p, .content-card small, .content-card .text-muted,
+  .loading-card p, .error-card p) {
+  color: var(--text-muted) !important;
+}
+
+#root .view-page .content-card :is(table, th, td) {
+  border-color: #2b323b !important;
+}
+
+#root .view-page .content-card th {
+  background: #191e24 !important;
+  color: #aeb7c2 !important;
+}
+
+#root .view-page .content-card td {
+  color: #d4dae1 !important;
+}
+
+#root .view-page [style*="#ffffff" i],
+#root .view-page [style*="#fff" i] {
+  background-color: #171c22 !important;
+}
+
+#root .members-page [style*="background: #ffffff" i],
+#root .members-page [style*="background: rgb(255, 255, 255)" i] {
+  background: #171c22 !important;
+}
+
+#root .members-page [style*="color: rgb(15, 23, 42)"],
+#root .members-page [style*="color: rgb(17, 24, 39)"],
+#root .members-page [style*="color: rgb(31, 41, 55)"],
+#root .members-page [style*="color: rgb(51, 65, 85)"],
+#root .members-page [style*="color: rgb(55, 65, 81)"],
+#root .members-page [style*="color: rgb(71, 85, 105)"],
+#root .members-page [style*="color: rgb(75, 85, 99)"],
+#root .members-page [style*="color: rgb(100, 116, 139)"],
+#root .members-page [style*="color: rgb(107, 114, 128)"] {
+  color: #d0d7df !important;
+}
+
+#root .members-page [style*="border-bottom: 1px solid #f1f5f9" i],
+#root .members-page [style*="border-bottom: 1px solid #e5e7eb" i],
+#root .members-page [style*="border: 1px solid #e2e8f0" i] {
+  border-color: #2b323b !important;
+}
+
+#root .members-page [style*="background: #f1f5f9" i],
+#root .members-page [style*="background: #f3f4f6" i],
+#root .members-page [style*="background: #f9fafb" i] {
+  background: #222830 !important;
+}
+
+#root .members-page [style*="background: #f8fafc" i],
+#root .members-page [style*="background: rgb(248, 250, 252)"] {
+  color: #d0d7df !important;
+  border-color: #343c46 !important;
+  background: #1a2027 !important;
+}
+
+#root .members-page :is(.members-subtitle, .members-stat-label, .members-tab-btn:not(.is-active),
+  .members-form-help, .members-filter-item label, .members-modal-close) {
+  color: #c2cad3 !important;
+}
+
+#root .members-page [style*="box-shadow: 0 1px 3px" i] {
+  background: #171c22 !important;
+  border-color: #303741 !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+#root .members-page .members-card [style*="border-radius: 8px"] {
+  border-color: #343d48 !important;
+  background: #1a2027 !important;
+}
+
+#root .members-page .members-card [style*="color: rgb(107, 114, 128)"] {
+  color: #aeb7c2 !important;
+}
+
+#root .members-page .members-card [style*="color: rgb(6, 95, 70)"] {
+  color: #70d7a1 !important;
+}
+
+#root .members-page .members-card [style*="color: rgb(3, 105, 161)"] {
+  color: #8dcdf2 !important;
+}
+
+#root .members-page .members-card [style*="color: rgb(153, 27, 27)"] {
+  color: #ff9daa !important;
+}
+
+#root .members-page .members-modal-card [style*="color: #111827" i],
+#root .members-page .members-modal-card [style*="color: #0f172a" i] {
+  color: var(--text-main) !important;
+}
+
+#root .settings-root,
+#root .app-content-viewport > div[style*="min-height: 100%"] {
+  background: transparent !important;
+  color: var(--text-main) !important;
+}
+
+#root .app-content-viewport div[style*="box-shadow: 0 5px 20px"] {
+  background: #14181e !important;
+  border-color: #303741 !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+#root .app-content-viewport div[style*="border-radius: 16px"][style*="width: fit-content"] {
+  background: #101419 !important;
+  border-color: #303741 !important;
+}
+
+#root .app-content-viewport div[style*="border-radius: 14px"][style*="border: 1px dashed"] {
+  background: #101419 !important;
+  border-color: #46505c !important;
+}
+
+#root .app-content-viewport :is(input, textarea, select)[style] {
+  color: #e4e9ef !important;
+  border-color: #343d48 !important;
+  background: #101419 !important;
+}
+
+#root .app-content-viewport label[style] {
+  color: #c2cad3 !important;
+}
+
+#root .app-content-viewport [style*="color: #171717" i],
+#root .app-content-viewport [style*="color: #111827" i],
+#root .app-content-viewport [style*="color: #374151" i],
+#root .app-content-viewport [style*="color: #6b7280" i] {
+  color: #d0d7df !important;
+}
+
+#root .app-content-viewport [style*="color: rgb(23, 23, 23)"],
+#root .app-content-viewport [style*="color: rgb(17, 24, 39)"],
+#root .app-content-viewport [style*="color: rgb(51, 65, 85)"],
+#root .app-content-viewport [style*="color: rgb(55, 65, 81)"],
+#root .app-content-viewport [style*="color: rgb(71, 85, 105)"],
+#root .app-content-viewport [style*="color: rgb(75, 85, 99)"],
+#root .app-content-viewport [style*="color: rgb(100, 116, 139)"],
+#root .app-content-viewport [style*="color: rgb(107, 114, 128)"],
+#root .app-content-viewport [style*="color: rgb(148, 163, 184)"],
+#root .app-content-viewport [style*="color: rgb(156, 163, 175)"] {
+  color: #d0d7df !important;
+}
+
+#root .app-content-viewport div[style*="border-radius: 12px"][style*="padding: 13px 16px"] {
+  color: #73d5a5 !important;
+  border-color: rgba(75, 190, 132, 0.3) !important;
+  background: rgba(35, 136, 91, 0.14) !important;
+}
+
+#root .mimi-chat {
+  border-color: #343c46;
+  background: #14181e;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+#root .mimi-chat-header,
+#root .mimi-composer {
+  border-color: #2b323b;
+  background: #11151a;
+}
+
+#root .mimi-heading strong {
+  color: #edf0f4;
+}
+
+#root .mimi-heading span,
+#root .mimi-typing {
+  color: #9aa3ae;
+}
+
+#root :is(.mimi-new-chat, .mimi-composer textarea) {
+  border-color: #343d48;
+  background: #0f1318;
+  color: #e4e9ef;
+}
+
+#root .mimi-message-assistant {
+  border-color: #2e353e;
+  background: #20262e;
+  color: #e0e5eb;
+}
+
+#root .mimi-message-error {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: #ff9daa;
+}
+
+#root :is(.quotation-table-wrapper, .table-wrapper, .items-table-wrapper, .members-table-wrap, .sales-estimates-table-wrap,
+  .sales-team-table-wrap, .attach-category-table-wrap, .product-table-wrapper, .category-table-wrapper) {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-color: #46505c transparent;
+}
+
+#root :is(.members-modal-card, .refresh-modal, .attachment-lightbox-content,
+  .modal-content, [class*="modal-card"]) {
+  max-width: min(760px, calc(100vw - 28px));
+  max-height: min(90dvh, 900px);
+  overflow: auto;
+}
+
+#root :is(button, input, select, textarea, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid rgba(237, 98, 116, 0.9);
+  outline-offset: 3px;
+}
+
+#root :is(button, .ui-card, .stat-card, .quick-action, .nav-item) {
+  transition-duration: 180ms;
+}
+
+@media (max-width: 900px) {
+  #root .app-content-viewport {
+    padding: 20px 16px;
+  }
+
+  #root :is(.form-grid, .category-form-grid, .attach-category-fields) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #root :is(.dashboard-stats, .members-stats-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #root .create-quotation-page .quotation-card,
+  #root .edit-quotation-page .quotation-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  #root .app-content-viewport {
+    padding: 16px 12px;
+  }
+
+  #root :is(.dashboard-stats, .members-stats-grid, .quotation-stats,
+    .form-grid, .category-form-grid, .attach-category-fields, .members-form-row,
+    .sales-team-form, .attach-product-selector, .quotation-attachment-card,
+    .product-master-attachment, .summary-layout, .included-item-fields) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #root :is(.category-form-grid .model-manager, .attach-category-description) {
+    grid-column: auto;
+  }
+
+  #root :is(.auth-card, .members-modal-body) {
+    padding: 22px 18px;
+  }
+
+  #root :is(.members-toolbar, .sales-estimates-table-heading, .sales-team-directory-heading,
+    .attach-category-list-heading, .table-header, .dashboard-card-header) {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  #root :is(.members-search-wrap, .table-search-input, .sales-team-search,
+    .sales-estimates-search, .product-list-search, .category-search input) {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  #root :is(.members-btn-primary, .members-btn-secondary, .sales-team-submit,
+    .sales-team-cancel, .attach-category-form-actions button, .sales-estimates-clear-filters,
+    .dashboard-create-btn, .create-btn, .product-list-page .add-product-btn) {
+    min-height: 42px;
+  }
+
+  #root :is(.sales-team-form-actions, .members-action-btns, .sales-team-row-actions,
+    .action-buttons, .quotation-actions) {
+    flex-wrap: wrap;
+  }
+
+  #root :is(.create-quotation-page, .edit-quotation-page) {
+    overflow-wrap: anywhere;
+  }
+
+  #root :is(.create-quotation-page .quotation-card, .edit-quotation-page .quotation-card,
+    .product-form-card .form-section, .attach-category-form, .attach-category-list,
+    .members-card, .sales-team-editor) {
+    padding: 16px;
+  }
+
+  #root .sales-estimates-page {
+    overflow-wrap: anywhere;
+  }
+
+  #root .sidebar-view-toggle-option {
+    min-height: 42px;
+    font-size: 11px;
+  }
+
+  #root .mimi-assistant {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  #root .members-page .members-card[style*="padding: 24px"] {
+    padding: 16px !important;
+  }
+
+  #root .members-page .members-card > div[style*="flex-wrap: wrap"] {
+    gap: 16px !important;
+  }
+
+  #root .members-page .members-card > div[style*="flex-wrap: wrap"] > div[style*="min-width"] {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    flex: 1 1 100% !important;
+  }
+
+}
+
+@media (max-width: 420px) {
+  #root .app-content-viewport {
+    padding: 14px 10px;
+  }
+
+  #root :is(.members-stats-grid, .quotation-stats) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #root .sales-estimates-page {
+    padding-inline: 0 !important;
+  }
+
+  #root :is(.members-table, .sales-estimates-table, .sales-team-table,
+    .products-table, .attach-category-table, .dashboard-table) {
+    min-width: 680px;
+  }
+}
+
+@media screen {
+  #root :is(.create-quotation-page, .edit-quotation-page) :is(.empty-custom-box, .loading-box) {
+    color: #aab3be !important;
+    border-color: #3a434e !important;
+    background: #171c22 !important;
+  }
+
+  #root :is(.create-quotation-page, .edit-quotation-page) :is(.summary-info, .summary-box) {
+    color: #e4e9ef !important;
+    border-color: #343c46 !important;
+    background: #151a20 !important;
+    box-shadow: var(--shadow-card) !important;
+  }
+
+  #root :is(.create-quotation-page, .edit-quotation-page) .summary-info {
+    border-color: #303741 !important;
+  }
+
+  #root :is(.create-quotation-page, .edit-quotation-page) .summary-row {
+    border-color: #2b323b !important;
+    background: transparent !important;
+  }
+
+  #root :is(.create-quotation-page, .edit-quotation-page) .summary-row span,
+  #root :is(.create-quotation-page, .edit-quotation-page) .summary-info span,
+  #root :is(.create-quotation-page, .edit-quotation-page) .summary-grand-total span {
+    color: #aeb7c2 !important;
+  }
+
+  #root :is(.create-quotation-page, .edit-quotation-page) .summary-row strong,
+  #root :is(.create-quotation-page, .edit-quotation-page) .summary-info strong {
+    color: #edf0f4 !important;
+  }
+
+  #root :is(.create-quotation-page, .edit-quotation-page) .summary-grand-total {
+    border-color: #a92e43 !important;
+  }
+
+  #root :is(.create-quotation-page, .edit-quotation-page) .summary-grand-total strong {
+    color: #ff8291 !important;
+  }
+
+  #root .edit-quotation-page .machine-image-preview {
+    border-color: #343c46 !important;
+    background: #101419 !important;
+  }
+
+  #root .product-page :is(.product-form-card, .products-list-card) {
+    color: #e4e9ef !important;
+    border-color: #2b323b !important;
+    background: #14181e !important;
+    box-shadow: var(--shadow-card) !important;
+  }
+
+  #root .product-page .list-header {
+    border-color: #2b323b !important;
+    background: #171c22 !important;
+  }
+
+  #root .product-page .list-header h2 {
+    color: #edf0f4 !important;
+  }
+
+  #root .product-page :is(.list-header p, .product-alert) {
+    color: #aab3be !important;
+  }
+
+  #root .product-page .product-alert {
+    border-color: #343c46 !important;
+    background: #171c22 !important;
+  }
+
+  #root .product-page .products-table th {
+    color: #aeb7c2 !important;
+    border-color: #2a3038 !important;
+    background: #191e24 !important;
+  }
+
+  #root .product-page .products-table td {
+    color: #d3dae2 !important;
+    border-color: #272d35 !important;
+  }
+
+  #root .product-page .products-table tbody tr:hover {
+    background: #1b2027 !important;
+  }
+
+  #root .product-page :is(.table-image, .no-image, .preview-image-wrap) {
+    color: #aab3be !important;
+    border-color: #343c46 !important;
+    background: #101419 !important;
+  }
+
+  #root .product-page .upload-box,
+  #root .product-page .technical-image-upload {
+    color: #e4e9ef !important;
+    border-color: rgba(213, 74, 92, 0.48) !important;
+    background: linear-gradient(145deg, #191f26, #12161b) !important;
+  }
+
+  #root .product-page .upload-box:hover,
+  #root .product-page .technical-image-upload:hover {
+    border-color: #d64257 !important;
+    background: #20262e !important;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24), 0 0 20px rgba(174, 36, 57, 0.1) !important;
+  }
+
+  #root .product-page :is(.upload-title, .technical-image-upload-copy strong) {
+    color: #edf0f4 !important;
+  }
+
+  #root .product-page :is(.upload-subtitle, .technical-image-upload-copy span,
+    .technical-image-upload-copy small) {
+    color: #aab3be !important;
+  }
+
+  #root .product-page :is(.upload-format, .technical-image-upload-copy .upload-format) {
+    color: #ff8291 !important;
+  }
+
+  #root .product-page :is(.image-preview-card, .technical-image-preview-card) {
+    color: #e4e9ef !important;
+    border-color: #343c46 !important;
+    background: #14181e !important;
+    box-shadow: var(--shadow-card) !important;
+  }
+
+  #root .product-page :is(.preview-header, .technical-image-preview-header) {
+    color: #dce2e9 !important;
+    border-color: #2b323b !important;
+    background: #191e24 !important;
+  }
+
+  #root .product-page :is(.technical-image-preview, .technical-image-preview img) {
+    border-color: #343c46 !important;
+    background: #101419 !important;
+  }
+
+  #root .product-page .preview-status {
+    color: #83d8aa !important;
+    border: 1px solid rgba(75, 190, 132, 0.28);
+    background: rgba(35, 136, 91, 0.14) !important;
+  }
+
+  #root .product-page :is(.technical-content-empty, .content-builder-empty, .blocks-empty,
+    .empty-state, .included-empty) {
+    color: #aab3be !important;
+    border-color: #3a434e !important;
+    background: #171c22 !important;
+  }
+
+  #root .product-page :is(.technical-content-empty h5, .content-builder-empty h5,
+    .blocks-empty h5, .empty-state h3) {
+    color: #e4e9ef !important;
+  }
+
+  #root .product-page :is(.technical-content-empty p, .content-builder-empty p,
+    .blocks-empty p, .empty-state p, .table-builder-help, .table-help, .table-description) {
+    color: #9aa3ae !important;
+  }
+
+  #root .product-page :is(.technical-content-empty-icon, .content-builder-empty-icon,
+    .blocks-empty-icon, .empty-icon, .technical-upload-icon) {
+    color: #ff9daa !important;
+    border-color: rgba(220, 73, 92, 0.3) !important;
+    background: rgba(159, 36, 54, 0.15) !important;
+  }
+
+  #root .product-page :is(.included-items-box, .included-item-row, .technical-table-builder,
+    .table-builder, .table-builder-container, .technical-content-row) {
+    color: #dce2e9 !important;
+    border-color: #303741 !important;
+    background: #171c22 !important;
+  }
+
+  #root .product-page .included-item-row:hover {
+    border-color: #414a55 !important;
+    background: #1c2229 !important;
+  }
+
+  #root .product-page :is(.technical-content-toolbar, .technical-toolbar-btn,
+    .add-content-block-btn, .table-builder .delete-btn, .technical-table-builder .remove-btn) {
+    color: #dce2e9 !important;
+    border-color: #414a55 !important;
+    background: #20262e !important;
+  }
+
+  #root .product-page :is(.technical-content-toolbar button:hover, .technical-toolbar-btn:hover,
+    .add-content-block-btn:hover, .table-builder .delete-btn:hover,
+    .technical-table-builder .remove-btn:hover) {
+    border-color: #b83a50 !important;
+    background: #29212a !important;
+  }
+
+  #root .product-page .attach-product-selector,
+  #root .product-page .attach-product-selector :is(.selector-header, .selector-list,
+    .selector-item, .selected-product, .selected-products, .selector-empty) {
+    color: #dce2e9 !important;
+    border-color: #343c46 !important;
+    background: #171c22 !important;
+  }
+
+  #root .product-page .attach-product-selector :is(input, select) {
+    color: #e4e9ef !important;
+    border-color: #343d48 !important;
+    background: #101419 !important;
+  }
+
+  #root .product-page :is(.product-header-badge, .machine-details-box,
+    .price-input, .technical-content-toolbar, .technical-content-block,
+    .technical-block, .content-block, .table-builder-container,
+    .technical-table-builder, .form-actions, .rich-editor-toolbar, .technical-editor-toolbar,
+    .editor-toolbar,
+    .rich-editor-select, .rich-editor-color-picker-label, .editor-toolbar-btn,
+    .technical-image-preview, .table-image, .no-image, .product-search-clear) {
+    color: #dce2e9 !important;
+    border-color: #343c46 !important;
+    background: #191e24 !important;
+  }
+
+  #root .product-page :is(.content-block, .technical-content-block, .technical-block,
+    .table-builder-container, .technical-table-builder, .form-actions, .rich-editor-toolbar,
+    .technical-editor-toolbar, .editor-toolbar, .technical-image-preview-card) {
+    box-shadow: var(--shadow-card) !important;
+  }
+
+  #root .product-page :is(.content-block, .technical-content-block, .technical-block,
+    .content-block:hover, .technical-content-block:hover, .technical-block:hover) {
+    border-color: #343c46 !important;
+  }
+
+  #root .product-page :is(.technical-block-pill, .technical-type-badge, .category-badge,
+    .list-count, .included-item-number, .table-size, .block-number,
+    .technical-content-block-number, .content-block-number) {
+    color: #ff9daa !important;
+    border-color: rgba(220, 73, 92, 0.3) !important;
+    background: rgba(159, 36, 54, 0.15) !important;
+  }
+
+  #root .product-page :is(.remove-item-btn, .delete-btn, .table-delete-column-btn,
+    .technical-table-builder .remove-btn, .block-actions button:last-child,
+    .technical-content-block-actions button:last-child, .content-block-actions button:last-child) {
+    color: #ff9daa !important;
+    border-color: rgba(224, 84, 99, 0.32) !important;
+    background: rgba(184, 48, 65, 0.12) !important;
+  }
+
+  #root .product-page :is(.add-item-btn, .add-content-block-btn, .add-table-column,
+    .move-down-btn, .block-actions button, .technical-content-move-actions button,
+    .technical-content-block-actions button, .content-block-actions button,
+    .table-builder-actions button, .table-actions-row button, .table-controls button,
+    .add-row-btn, .add-column-btn, .add-table-row, .technical-toolbar-btn,
+    .edit-btn, .btn-secondary, .product-search-clear) {
+    color: #dce2e9 !important;
+    border-color: #414a55 !important;
+    background: #20262e !important;
+  }
+
+  #root .product-page :is(.add-item-btn:hover, .add-content-block-btn:hover,
+    .add-table-column:hover, .move-down-btn:hover, .block-actions button:hover,
+    .technical-content-move-actions button:hover, .edit-btn:hover, .btn-secondary:hover,
+    .technical-content-block-actions button:hover, .content-block-actions button:hover,
+    .table-builder-actions button:hover, .table-actions-row button:hover,
+    .table-controls button:hover, .add-row-btn:hover, .add-column-btn:hover,
+    .add-table-row:hover, .technical-toolbar-btn:hover, .product-search-clear:hover) {
+    border-color: #b83a50 !important;
+    background: #29212a !important;
+  }
+
+  #root .product-page :is(.rich-editor-select, .rich-editor-color-picker-label,
+    .editor-toolbar-btn, .technical-editor, .content-editor, .rich-editor-content,
+    [contenteditable="true"]) {
+    color: #e4e9ef !important;
+    border-color: #343d48 !important;
+    background: #101419 !important;
+  }
+
+  #root .product-page :is(.rich-editor-select:focus, .editor-toolbar-btn.active) {
+    border-color: #d64257 !important;
+    background: #1b2027 !important;
+  }
+
+  #root .product-page [contenteditable="true"]::before {
+    color: #77818d !important;
+  }
+
+  #root .product-page :is(.technical-content-block-header, .content-block-header,
+    .block-header, .technical-block-header, .table-builder-title, .technical-table-title) {
+    color: #e4e9ef !important;
+    border-color: #2b323b !important;
+  }
+
+  #root .product-page :is(.technical-block-heading, .technical-content-block-title,
+    .block-title, .technical-block-title, .machine-details-box h4, .price-input span) {
+    color: #e4e9ef !important;
+  }
+
+  #root .product-page .technical-table-title::before {
+    color: #ff9daa !important;
+    border-color: rgba(220, 73, 92, 0.3) !important;
+    background: rgba(159, 36, 54, 0.15) !important;
+  }
+
+  #root .product-page .product-search-clear {
+    color: #aab3be !important;
+  }
+
+  #root .product-page :is(.technical-image-preview-header strong,
+    .technical-image-upload-copy strong, .product-name, .table-price) {
+    color: #edf0f4 !important;
+  }
+
+  #root :is(.attach-product-selector, .quotation-attachments, .quotation-attachment-card,
+    .product-master-attachment, .quotation-attachment-technical,
+    .quotation-attachment-technical-block) {
+    color: #dce2e9 !important;
+    border-color: #343c46 !important;
+    background: #151a20 !important;
+  }
+
+  #root :is(.attach-product-selector, .quotation-attachment-card, .product-master-attachment) label {
+    color: #c2cad3 !important;
+  }
+
+  #root :is(.attach-product-selector, .quotation-attachment-card, .product-master-attachment,
+    .quotation-attachment-technical, .quotation-attachment-technical-block) :is(input, select, textarea) {
+    color: #e4e9ef !important;
+    border-color: #343d48 !important;
+    background: #101419 !important;
+  }
+
+  #root :is(.attach-product-selector button, .quotation-attachment-actions button,
+    .product-master-attachment-actions button) {
+    color: #e0e5eb !important;
+    border-color: #414a55 !important;
+    background: #1b2027 !important;
+  }
+
+  #root :is(.attach-product-selector button:hover, .quotation-attachment-actions button:hover,
+    .product-master-attachment-actions button:hover) {
+    border-color: #b83a50 !important;
+    background: #29212a !important;
+  }
+
+  #root .product-page :is(.table-builder-help, .table-help, .table-description,
+    .technical-image-preview-header span, .technical-table-title p, .spec-mode,
+    .spec-field small, .table-builder-count, .table-dimensions) {
+    color: #9aa3ae !important;
+  }
+
+  #root .file-attachment-error {
+    color: #ff9daa !important;
+    border-color: rgba(224, 84, 99, 0.32) !important;
+    background: rgba(184, 48, 65, 0.12) !important;
+  }
+
+  #root .product-page ::-webkit-scrollbar-track {
+    background: #11151a !important;
+  }
+
+  #root .product-page ::-webkit-scrollbar-thumb {
+    border-color: #11151a !important;
+    background: #343c46 !important;
+  }
+}
+
+@media print {
+  #root .create-quotation-page :is(.quotation-header, .quotation-card, .machine-item,
+    .summary-box, .summary-info, .customization-panel, .custom-block, .included-item-card,
+    .additional-item-row, .empty-custom-box, .loading-box) {
+    color: #222 !important;
+    border-color: #ddd !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  #root .create-quotation-page :is(.summary-row span, .summary-info span,
+    .summary-grand-total span, .summary-row strong, .summary-info strong) {
+    color: #333 !important;
+  }
+
+  #root .create-quotation-page :is(input, select, textarea) {
+    color: #111 !important;
+    border-color: #ccc !important;
+    background: #fff !important;
+  }
+}

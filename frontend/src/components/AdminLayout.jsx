@@ -9,6 +9,9 @@ export default function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isSuperAdmin, signOut } = useAuth();
+  const isMembersManagementRoute =
+    location.pathname === "/members-management" || location.pathname.startsWith("/member/");
+  const superAdminNavView = isMembersManagementRoute ? "members" : "estimates";
 
   const handleSignOut = async () => {
     try {
@@ -129,13 +132,11 @@ export default function AdminLayout() {
     ];
   } else {
     // Super Admin
-    navGroups = [
+    const estimatesAndSalesGroups = [
       {
         groupLabel: "Administration",
         items: [
           { name: "Dashboard", path: "/dashboard", icon: "⌂" },
-          { name: "Members Management", path: "/members-management", icon: "👥" },
-          { name: "Company Settings", path: "/settings", icon: "⚙" },
         ],
       },
       {
@@ -157,6 +158,15 @@ export default function AdminLayout() {
           { name: "Sales Team", path: "/sales-team", icon: "♙" },
         ],
       },
+    ];
+
+    const membersManagementGroups = [
+      {
+        groupLabel: "Members Management",
+        items: [
+          { name: "Members Management", path: "/members-management", icon: "👥" },
+        ],
+      },
       {
         groupLabel: "Employee Activity & Portal",
         items: [
@@ -166,6 +176,11 @@ export default function AdminLayout() {
         ],
       },
     ];
+
+    navGroups =
+      superAdminNavView === "members"
+        ? membersManagementGroups
+        : estimatesAndSalesGroups;
   }
 
   const roleClass = isSuperAdmin ? "admin" : isMember ? "member" : "estimator";
@@ -196,6 +211,26 @@ export default function AdminLayout() {
 
         {/* Scrollable Nav Area */}
         <div className="sidebar-nav-container">
+          {isSuperAdmin && (
+            <div className="sidebar-view-toggle" role="group" aria-label="Super Admin navigation">
+              <button
+                type="button"
+                className={`sidebar-view-toggle-option ${superAdminNavView === "estimates" ? "active" : ""}`}
+                aria-pressed={superAdminNavView === "estimates"}
+                onClick={() => navigate("/dashboard")}
+              >
+                Estimates &amp; Sales
+              </button>
+              <button
+                type="button"
+                className={`sidebar-view-toggle-option ${superAdminNavView === "members" ? "active" : ""}`}
+                aria-pressed={superAdminNavView === "members"}
+                onClick={() => navigate("/members-management")}
+              >
+                Members Management
+              </button>
+            </div>
+          )}
           {navGroups.map((group, groupIdx) => (
             <div key={groupIdx} className="sidebar-group">
               <div className="sidebar-group-label">{group.groupLabel}</div>
