@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import net from "node:net";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import ExcelJS from "exceljs";
 
 const backendRoot = process.cwd();
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -135,6 +136,10 @@ const callApi = async (route, { token, method = "GET", body } = {}) => {
   return { response, data };
 };
 
+const callExport = (route, token) => fetch(`${baseUrl}${route}`, {
+  headers: { Authorization: `Bearer ${token}` },
+});
+
 const login = async (email, password) => {
   const { response, data } = await callApi("/auth/login", {
     method: "POST",
@@ -209,6 +214,330 @@ test(
   assert.equal(secondEstimatorCreate.response.status, 201);
   const estimator = await login("estimator@example.test", testEstimatorPassword);
   const otherEstimator = await login("other-estimator@example.test", testEstimatorPassword);
+  const memberCreate = await callApi("/auth/members", {
+    token: admin.token,
+    method: "POST",
+    body: {
+      name: "Expense Member",
+      email: "expense-member@example.test",
+      password: "Initial-Member-Password-123!",
+    },
+  });
+  assert.equal(memberCreate.response.status, 201);
+  const member = await login("expense-member@example.test", "Initial-Member-Password-123!");
+
+  for (const route of [
+    "/members/attendance/today",
+    "/members/attendance/history",
+    "/members/reports/daily/my",
+    "/members/reports/visit/my",
+  ]) {
+    assert.equal((await callApi(route, { token: admin.token })).response.status, 403, `Super Admin GET ${route}`);
+  }
+  assert.equal((await callApi("/members/attendance/clock-in", {
+    token: admin.token,
+    method: "POST",
+    body: {},
+  })).response.status, 403);
+  assert.equal((await callApi("/members/reports/daily", {
+    token: admin.token,
+    method: "POST",
+    body: { tasksCompleted: "Should not be accepted" },
+  })).response.status, 403);
+  assert.equal((await callApi("/members/reports/visit", {
+    token: admin.token,
+    method: "POST",
+    body: { customerName: "Should not be accepted", purpose: "Test", discussionSummary: "Test" },
+  })).response.status, 403);
+  assert.equal((await callApi("/members/activity/today", { token: member.token })).response.status, 403);
+  assert.equal((await callApi("/members/activity/history", { token: estimator.token })).response.status, 403);
+
+  assert.equal((await callApi("/members/attendance/today", { token: member.token })).response.status, 200);
+  assert.equal((await callApi("/members/reports/daily/my", { token: estimator.token })).response.status, 200);
+  assert.equal((await callApi("/members/reports/visit/my", { token: member.token })).response.status, 200);
+  assert.equal((await callApi("/members/attendance/clock-in", {
+    token: member.token,
+    method: "POST",
+    body: {},
+  })).response.status, 400);
+  const memberClockIn = await callApi("/members/attendance/clock-in", {
+    token: member.token,
+    method: "POST",
+    body: {
+      latitude: 28.6139,
+      longitude: 77.209,
+      accuracy: 85,
+      location: "Integration test site",
+    },
+  });
+  assert.equal(memberClockIn.response.status, 201);
+  assert.equal(memberClockIn.data.attendance.clockInLatitude, 28.6139);
+  assert.equal(memberClockIn.data.attendance.clockInLocationAccuracy, 85);
+  const tomorrowDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(Date.now() + 86_400_000));
+  await prisma.attendance.update({
+    where: { id: memberClockIn.data.attendance.id },
+    data: { date: tomorrowDate },
+  });
+  const memberClockOut = await callApi("/members/attendance/clock-out", {
+    token: member.token,
+    method: "POST",
+    body: {},
+  });
+  assert.equal(memberClockOut.response.status, 200);
+  assert.equal(memberClockOut.data.attendance.clockOutSource, "EMPLOYEE");
+  const memberDailyReport = await callApi("/members/reports/daily", {
+    token: member.token,
+    method: "POST",
+    body: { tasksCompleted: "Completed integration test report" },
+  });
+  assert.equal(memberDailyReport.response.status, 201);
+  const estimatorDailyReport = await callApi("/members/reports/daily", {
+    token: estimator.token,
+    method: "POST",
+    body: { tasksCompleted: "Estimator's private daily report" },
+  });
+  assert.equal(estimatorDailyReport.response.status, 201);
+  const estimatorVisitReport = await callApi("/members/reports/visit", {
+    token: estimator.token,
+    method: "POST",
+    body: { customerName: "Integration customer", purpose: "Review", discussionSummary: "Reviewed needs" },
+  });
+  assert.equal(estimatorVisitReport.response.status, 201);
+  assert.equal((await callApi(`/members/reports/daily/${estimatorDailyReport.data.report.id}`, {
+    token: member.token,
+    method: "PUT",
+    body: { tasksCompleted: "Unauthorized update" },
+  })).response.status, 403);
+  assert.equal((await callApi(`/members/reports/visit/${estimatorVisitReport.data.report.id}`, {
+    token: member.token,
+    method: "PUT",
+    body: { discussionSummary: "Unauthorized update" },
+  })).response.status, 403);
+  assert.equal((await callApi("/members/attendance/all", { token: admin.token })).response.status, 200);
+  assert.equal((await callApi("/members/reports/daily/all", { token: admin.token })).response.status, 200);
+  assert.equal((await callApi("/members/reports/visit/all", { token: admin.token })).response.status, 200);
+  const activityHistory = await callApi(`/members/activity/history?userId=${member.user.id}&type=attendance`, {
+    token: admin.token,
+  });
+  assert.equal(activityHistory.response.status, 200);
+  assert.equal(activityHistory.data.records.length, 1);
+  assert.equal(activityHistory.data.records[0].user.id, member.user.id);
+  const filteredActivity = await callApi(
+    `/members/activity/history?role=MEMBER&type=attendance&fromDate=${tomorrowDate}&toDate=${tomorrowDate}`,
+    { token: admin.token }
+  );
+  assert.equal(filteredActivity.response.status, 200);
+  assert.equal(filteredActivity.data.records.length, 1);
+  const employeeActivity = await callApi(`/members/activity/employees/${member.user.id}`, {
+    token: admin.token,
+  });
+  assert.equal(employeeActivity.response.status, 200);
+  assert.equal(employeeActivity.data.attendances[0].clockInLatitude, 28.6139);
+  assert.equal((await callApi("/members/activity/history?role=INVALID", { token: admin.token })).response.status, 400);
+  assert.equal((await callApi(`/members/activity/employees/${member.user.id}`, {
+    token: member.token,
+  })).response.status, 403);
+  const todayActivity = await callApi("/members/activity/today", { token: admin.token });
+  assert.equal(todayActivity.response.status, 200);
+  assert.ok(Array.isArray(todayActivity.data.employees));
+  assert.ok(Array.isArray(todayActivity.data.dailyReports));
+  assert.ok(Array.isArray(todayActivity.data.visitReports));
+  const activityExport = await callExport(
+    `/members/reports/export-excel?type=attendance&userId=${member.user.id}&fromDate=${tomorrowDate}&toDate=${tomorrowDate}`,
+    admin.token
+  );
+  assert.equal(activityExport.status, 200);
+  const activityWorkbook = new ExcelJS.Workbook();
+  await activityWorkbook.xlsx.load(Buffer.from(await activityExport.arrayBuffer()));
+  assert.equal(activityWorkbook.getWorksheet("Attendance Records").getRow(2).getCell(2).value, "Expense Member");
+
+  const expenseCategory = await callApi("/expenses/categories", {
+    token: admin.token,
+    method: "POST",
+    body: { name: "Integration Travel" },
+  });
+  assert.equal(expenseCategory.response.status, 201);
+
+  const expenseBody = (title, employeeId) => ({
+    title,
+    categoryId: expenseCategory.data.category.id,
+    expenseDate: new Date().toISOString().slice(0, 10),
+    description: "Expense ownership integration test",
+    employeeId,
+    items: [{ description: "Taxi", amount: 100, taxRate: 5 }],
+  });
+  const estimatorExpense = await callApi("/expenses", {
+    token: estimator.token,
+    method: "POST",
+    body: expenseBody("Estimator expense", member.user.id),
+  });
+  const memberExpense = await callApi("/expenses", {
+    token: member.token,
+    method: "POST",
+    body: expenseBody("Member expense", estimator.user.id),
+  });
+  assert.equal(estimatorExpense.response.status, 201);
+  assert.equal(memberExpense.response.status, 201);
+  assert.equal(estimatorExpense.data.expense.employeeId, estimator.user.id);
+  assert.equal(memberExpense.data.expense.employeeId, member.user.id);
+  assert.equal(estimatorExpense.data.expense.totalAmount, 105);
+  assert.equal((await callApi("/expenses/categories?activeOnly=true", { token: estimator.token })).response.status, 200);
+
+  for (const employee of [estimator, member]) {
+    for (const period of ["week", "month"]) {
+      const ownList = await callApi(`/expenses/my?employeeId=${employee === estimator ? member.user.id : estimator.user.id}&categoryId=${expenseCategory.data.category.id}&period=${period}&status=PENDING`, {
+        token: employee.token,
+      });
+      assert.equal(ownList.response.status, 200);
+      assert.equal(ownList.data.expenses.length, 1);
+      assert.equal(ownList.data.expenses[0].employeeId, employee.user.id);
+    }
+    const customRange = await callApi(`/expenses/my?fromDate=${new Date().toISOString().slice(0, 10)}&toDate=${new Date().toISOString().slice(0, 10)}`, {
+      token: employee.token,
+    });
+    assert.equal(customRange.data.expenses.length, 1);
+  }
+
+  assert.equal((await callApi(`/expenses/${memberExpense.data.expense.id}`, { token: estimator.token })).response.status, 403);
+  assert.equal((await callApi(`/expenses/${estimatorExpense.data.expense.id}`, { token: member.token })).response.status, 403);
+  assert.equal((await callApi(`/expenses/${memberExpense.data.expense.id}/review`, {
+    token: estimator.token,
+    method: "POST",
+    body: { decision: "APPROVED" },
+  })).response.status, 403);
+  assert.equal((await callApi(`/expenses/${memberExpense.data.expense.id}`, { token: member.token, method: "PUT", body: { title: "Tampered" } })).response.status, 404);
+  assert.equal((await callApi(`/expenses/${memberExpense.data.expense.id}`, { token: member.token, method: "DELETE" })).response.status, 404);
+  assert.equal((await callApi("/expenses/all", { token: estimator.token })).response.status, 403);
+
+  for (const employee of [estimator, member]) {
+    const exportResponse = await callExport(`/expenses/export-excel?employeeId=${employee === estimator ? member.user.id : estimator.user.id}&categoryId=${expenseCategory.data.category.id}&status=PENDING`, employee.token);
+    assert.equal(exportResponse.status, 200);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(Buffer.from(await exportResponse.arrayBuffer()));
+    const emails = workbook.getWorksheet("Expenses").getColumn(2).values.slice(2);
+    assert.deepEqual(emails, [employee.user.email]);
+  }
+
+  assert.equal((await callApi(`/expenses/${estimatorExpense.data.expense.id}/review`, {
+    token: admin.token,
+    method: "POST",
+    body: { decision: "APPROVED" },
+  })).response.status, 200);
+  assert.equal((await callApi(`/expenses/${memberExpense.data.expense.id}/review`, {
+    token: admin.token,
+    method: "POST",
+    body: { decision: "REJECTED" },
+  })).response.status, 400);
+  assert.equal((await callApi(`/expenses/${memberExpense.data.expense.id}/review`, {
+    token: admin.token,
+    method: "POST",
+    body: { decision: "REJECTED", comments: "Missing receipt" },
+  })).response.status, 200);
+  const estimatorHistory = await callApi("/expenses/my?status=APPROVED", { token: estimator.token });
+  const memberHistory = await callApi("/expenses/my?status=REJECTED", { token: member.token });
+  assert.equal(estimatorHistory.data.expenses[0].status, "APPROVED");
+  assert.equal(memberHistory.data.expenses[0].reviewComments, "Missing receipt");
+  assert.equal((await callApi(`/expenses/${estimatorExpense.data.expense.id}/review`, {
+    token: admin.token,
+    method: "POST",
+    body: { decision: "REJECTED", comments: "Repeated review" },
+  })).response.status, 409);
+
+  const adminExport = await callExport("/expenses/export-excel", admin.token);
+  assert.equal(adminExport.status, 200);
+
+  const leaveType = await callApi("/leave-types", {
+    token: admin.token,
+    method: "POST",
+    body: { name: "Configured Integration Leave" },
+  });
+  assert.equal(leaveType.response.status, 201);
+  const requestDate = new Date().toISOString().slice(0, 10);
+  const leaveRequest = await callApi("/leave-requests", {
+    token: member.token,
+    method: "POST",
+    body: {
+      leaveTypeId: leaveType.data.leaveType.id,
+      startDate: requestDate,
+      endDate: requestDate,
+      reason: "Personal appointment",
+      employeeId: estimator.user.id,
+    },
+  });
+  const overtimeRequest = await callApi("/overtime-requests", {
+    token: estimator.token,
+    method: "POST",
+    body: {
+      overtimeDate: requestDate,
+      hours: 2.5,
+      reason: "Completed scheduled maintenance",
+      employeeId: member.user.id,
+    },
+  });
+  assert.equal(leaveRequest.response.status, 201);
+  assert.equal(leaveRequest.data.request.employeeId, member.user.id);
+  assert.equal(leaveRequest.data.request.daysRequested, 1);
+  assert.equal(overtimeRequest.response.status, 201);
+  assert.equal(overtimeRequest.data.request.employeeId, estimator.user.id);
+  assert.equal(overtimeRequest.data.request.hours, 2.5);
+  assert.equal((await callApi(`/leave-requests/my?period=week&status=PENDING&leaveTypeId=${leaveType.data.leaveType.id}`, { token: member.token })).data.requests.length, 1);
+  assert.equal((await callApi(`/leave-requests/my?fromDate=${requestDate}&toDate=${requestDate}`, { token: member.token })).data.requests.length, 1);
+  assert.equal((await callApi(`/overtime-requests/my?period=month&status=PENDING`, { token: estimator.token })).data.requests.length, 1);
+  assert.equal((await callApi(`/overtime-requests/my?fromDate=${requestDate}&toDate=${requestDate}`, { token: estimator.token })).data.requests.length, 1);
+  assert.equal((await callApi("/leave-requests/all", { token: admin.token })).data.requests.length, 1);
+  assert.equal((await callApi("/overtime-requests/all", { token: admin.token })).data.requests.length, 1);
+  assert.equal((await callApi(`/leave-requests/${leaveRequest.data.request.id}`, { token: estimator.token })).response.status, 403);
+  assert.equal((await callApi(`/overtime-requests/${overtimeRequest.data.request.id}`, { token: member.token })).response.status, 403);
+  assert.equal((await callApi(`/leave-requests/my?employeeId=${estimator.user.id}`, { token: member.token })).data.requests[0].employeeId, member.user.id);
+  assert.equal((await callApi(`/overtime-requests/my?employeeId=${member.user.id}`, { token: estimator.token })).data.requests[0].employeeId, estimator.user.id);
+  assert.equal((await callApi(`/leave-requests/${leaveRequest.data.request.id}/review`, {
+    token: member.token,
+    method: "POST",
+    body: { decision: "APPROVED" },
+  })).response.status, 403);
+  assert.equal((await callApi(`/overtime-requests/${overtimeRequest.data.request.id}`, { token: estimator.token, method: "PUT", body: { hours: 9 } })).response.status, 404);
+  assert.equal((await callApi(`/leave-requests/${leaveRequest.data.request.id}`, { token: member.token, method: "DELETE" })).response.status, 404);
+  assert.equal((await callApi("/leave-requests", { token: member.token, method: "POST", body: {
+    leaveTypeId: leaveType.data.leaveType.id,
+    startDate: requestDate,
+    endDate: "2020-01-01",
+    reason: "Invalid range",
+  } })).response.status, 400);
+  assert.equal((await callApi("/overtime-requests", { token: estimator.token, method: "POST", body: {
+    overtimeDate: requestDate,
+    reason: "Hours are required",
+  } })).response.status, 400);
+  assert.equal((await callApi(`/leave-requests/${leaveRequest.data.request.id}/review`, {
+    token: admin.token,
+    method: "POST",
+    body: { decision: "APPROVED" },
+  })).response.status, 200);
+  assert.equal((await callApi(`/overtime-requests/${overtimeRequest.data.request.id}/review`, {
+    token: admin.token,
+    method: "POST",
+    body: { decision: "REJECTED" },
+  })).response.status, 400);
+  assert.equal((await callApi(`/overtime-requests/${overtimeRequest.data.request.id}/review`, {
+    token: admin.token,
+    method: "POST",
+    body: { decision: "REJECTED", comments: "Incorrect time entry" },
+  })).response.status, 200);
+  const approvedLeave = await callApi(`/leave-requests/${leaveRequest.data.request.id}`, { token: member.token });
+  const rejectedOvertime = await callApi(`/overtime-requests/${overtimeRequest.data.request.id}`, { token: estimator.token });
+  assert.equal(approvedLeave.data.request.status, "APPROVED");
+  assert.equal(rejectedOvertime.data.request.status, "REJECTED");
+  assert.equal(rejectedOvertime.data.request.reviewComments, "Incorrect time entry");
+  assert.equal(rejectedOvertime.data.request.actions.at(-1).action, "REJECTED");
+  assert.equal((await callApi(`/leave-requests/${leaveRequest.data.request.id}/review`, {
+    token: admin.token,
+    method: "POST",
+    body: { decision: "REJECTED", comments: "Conflicting repeat review" },
+  })).response.status, 409);
 
   const protectedRead = await callApi("/products");
   assert.equal(protectedRead.response.status, 401);

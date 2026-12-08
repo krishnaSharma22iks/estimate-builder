@@ -3,14 +3,20 @@ import path from "node:path";
 import ExcelJS from "exceljs";
 import prisma from "../config/database.js";
 import { UPLOAD_ATTACHMENTS_DIR } from "../middleware/upload.js";
+import {
+  calculateAttendanceDuration,
+  AUTOMATIC_CLOCK_OUT_HOUR,
+  OFFICE_END_HOUR,
+  OFFICE_START_HOUR,
+  OFFICE_TIME_ZONE,
+  getOfficeDayBounds,
+  getOfficeDateString,
+  getOfficeCutoff,
+  formatOfficeTime,
+} from "../services/memberActivityTime.js";
+import { closeDueAttendanceSessions } from "../services/autoClockOut.js";
 
-const getTodayDateString = () => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
+const getTodayDateString = getOfficeDateString;
 
 /**
  * Resolves physical file path from disk checking:
@@ -60,14 +66,37 @@ export const clockIn = async (req, res) => {
   try {
     const userId = req.user.id;
     const today = getTodayDateString();
-    const { location, notes } = req.body || {};
+    const {
+      location,
+      notes,
+      latitude,
+      longitude,
+      accuracy,
+    } = req.body || {};
+
+    const coordinates = [latitude, longitude, accuracy].map(Number);
+    if (
+      [latitude, longitude, accuracy].some((value) => value === undefined || value === "") ||
+      !coordinates.every(Number.isFinite) ||
+      coordinates[0] < -90 ||
+      coordinates[0] > 90 ||
+      coordinates[1] < -180 ||
+      coordinates[1] > 180 ||
+      coordinates[2] < 0
+    ) {
+      return res.status(400).json({
+        message: "Capture and confirm your device location before clocking in.",
+      });
+    }
+
+    await closeDueAttendanceSessions();
 
     const activeRecord = await prisma.attendance.findFirst({
       where: {
         userId,
-        date: today,
         status: "CLOCKED_IN",
       },
+      orderBy: { id: "desc" },
     });
 
     if (activeRecord) {
@@ -83,6 +112,9 @@ export const clockIn = async (req, res) => {
         date: today,
         clockIn: new Date(),
         clockInLocation: location ? String(location).trim() : null,
+        clockInLatitude: coordinates[0],
+        clockInLongitude: coordinates[1],
+        clockInLocationAccuracy: coordinates[2],
         clockInNotes: notes ? String(notes).trim() : null,
         status: "CLOCKED_IN",
       },
@@ -124,42 +156,72 @@ export const clockIn = async (req, res) => {
 export const clockOut = async (req, res) => {
   try {
     const userId = req.user.id;
-    const today = getTodayDateString();
     const { location, notes } = req.body || {};
 
+    await closeDueAttendanceSessions();
     const activeRecord = await prisma.attendance.findFirst({
       where: {
         userId,
-        date: today,
         status: "CLOCKED_IN",
+        clockOut: null,
       },
       orderBy: { id: "desc" },
     });
 
     if (!activeRecord) {
+      const autoClosedRecord = await prisma.attendance.findFirst({
+        where: {
+          userId,
+          date: getTodayDateString(),
+          status: "CLOCKED_OUT",
+          clockOutSource: "AUTO",
+        },
+        orderBy: { id: "desc" },
+        include: { attachments: true },
+      });
+      if (autoClosedRecord) {
+        return res.status(200).json({
+          message: "Your attendance was automatically closed at 7:00 PM.",
+          attendance: autoClosedRecord,
+        });
+      }
       return res.status(400).json({
         message: "No active clock-in session found for today. Please clock in first.",
       });
     }
 
-    const clockOutTime = new Date();
-    const clockInTime = new Date(activeRecord.clockIn);
-    const diffMs = clockOutTime.getTime() - clockInTime.getTime();
-    const workingHours = Math.max(0, Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100);
-
-    const updated = await prisma.attendance.update({
-      where: { id: activeRecord.id },
+    const now = new Date();
+    const automaticCutoff = getOfficeCutoff(activeRecord.date, AUTOMATIC_CLOCK_OUT_HOUR);
+    const wasAutoClockedOut = now >= automaticCutoff;
+    const clockOutTime = wasAutoClockedOut ? automaticCutoff : now;
+    const { workingHours } = calculateAttendanceDuration(
+      activeRecord.date,
+      activeRecord.clockIn,
+      clockOutTime
+    );
+    const updateResult = await prisma.attendance.updateMany({
+      where: {
+        id: activeRecord.id,
+        status: "CLOCKED_IN",
+        clockOut: null,
+      },
       data: {
         clockOut: clockOutTime,
-        clockOutLocation: location ? String(location).trim() : null,
-        clockOutNotes: notes ? String(notes).trim() : null,
+        clockOutSource: wasAutoClockedOut ? "AUTO" : "EMPLOYEE",
+        clockOutLocation: wasAutoClockedOut || !location ? null : String(location).trim(),
+        clockOutNotes: wasAutoClockedOut || !notes ? null : String(notes).trim(),
         workingHours,
         status: "CLOCKED_OUT",
       },
     });
+    if (updateResult.count === 0) {
+      return res.status(409).json({
+        message: "This attendance session has already been closed.",
+      });
+    }
 
     // Handle optional photo attachment for clock out
-    if (req.file) {
+    if (req.file && !wasAutoClockedOut) {
       await prisma.activityAttachment.create({
         data: {
           originalName: req.file.originalname,
@@ -169,19 +231,21 @@ export const clockOut = async (req, res) => {
           fileSize: req.file.size,
           uploadedById: userId,
           recordType: "ATTENDANCE_OUT",
-          recordId: updated.id,
-          attendanceId: updated.id,
+          recordId: activeRecord.id,
+          attendanceId: activeRecord.id,
         },
       });
     }
 
     const fullAttendance = await prisma.attendance.findUnique({
-      where: { id: updated.id },
+      where: { id: activeRecord.id },
       include: { attachments: true },
     });
 
     return res.status(200).json({
-      message: `Clocked out successfully. Total working hours: ${workingHours} hrs.`,
+      message: wasAutoClockedOut
+        ? `Your attendance was automatically closed at 7:00 PM. Recorded working duration: ${workingHours} hrs.`
+        : `Clocked out successfully. Total working hours: ${workingHours} hrs.`,
       attendance: fullAttendance,
     });
   } catch (error) {
@@ -194,6 +258,7 @@ export const getTodayAttendance = async (req, res) => {
   try {
     const userId = req.user.id;
     const today = getTodayDateString();
+    await closeDueAttendanceSessions();
 
     const attendance = await prisma.attendance.findFirst({
       where: {
@@ -206,7 +271,9 @@ export const getTodayAttendance = async (req, res) => {
       },
     });
 
-    return res.status(200).json({ attendance: attendance || null });
+    return res.status(200).json({
+      attendance: attendance ? addAttendanceCalculations(attendance) : null,
+    });
   } catch (error) {
     console.error("Get today attendance failed:", error);
     return res.status(500).json({ message: "Failed to fetch attendance status." });
@@ -224,7 +291,9 @@ export const getMyAttendanceHistory = async (req, res) => {
       },
     });
 
-    return res.status(200).json({ history });
+    return res.status(200).json({
+      history: history.map((attendance) => addAttendanceCalculations(attendance)),
+    });
   } catch (error) {
     console.error("Get attendance history failed:", error);
     return res.status(500).json({ message: "Failed to fetch attendance history." });
@@ -738,6 +807,295 @@ export const getAllCustomerVisitReports = async (req, res) => {
   }
 };
 
+const isValidActivityDate = (value) => {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    Number.isNaN(Date.parse(`${value}T00:00:00Z`))
+  ) {
+    return false;
+  }
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10) === value;
+};
+
+const parseActivityFilters = (query) => {
+  const filters = {};
+  if (query.userId !== undefined && query.userId !== "") {
+    const userId = Number(query.userId);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      throw new Error("Employee filter must be a valid employee ID.");
+    }
+    filters.userId = userId;
+  }
+  if (query.role && query.role !== "ALL") {
+    const role = String(query.role).toUpperCase();
+    if (!["MEMBER", "ESTIMATOR"].includes(role)) {
+      throw new Error("Role filter must be Member or Estimator.");
+    }
+    filters.role = role;
+  }
+  if (query.type && query.type !== "all") {
+    const type = String(query.type).toUpperCase();
+    if (!["ATTENDANCE", "DAILY", "VISIT"].includes(type)) {
+      throw new Error("Activity type filter is not supported.");
+    }
+    filters.type = type;
+  }
+  if (query.fromDate && !isValidActivityDate(String(query.fromDate))) {
+    throw new Error("Start date must be a valid date in YYYY-MM-DD format.");
+  }
+  if (query.toDate && !isValidActivityDate(String(query.toDate))) {
+    throw new Error("End date must be a valid date in YYYY-MM-DD format.");
+  }
+  if (query.fromDate && query.toDate && query.fromDate > query.toDate) {
+    throw new Error("Start date must be on or before end date.");
+  }
+  filters.fromDate = query.fromDate ? String(query.fromDate) : undefined;
+  filters.toDate = query.toDate ? String(query.toDate) : undefined;
+  return filters;
+};
+
+const makeActivityWhere = (filters, dateField) => {
+  const where = {};
+  if (filters.userId) where.userId = filters.userId;
+  where.user = {
+    is: {
+      role: filters.role || { in: ["MEMBER", "ESTIMATOR"] },
+    },
+  };
+  if (filters.fromDate || filters.toDate) {
+    where[dateField] = {};
+    if (filters.fromDate) where[dateField].gte = filters.fromDate;
+    if (filters.toDate) where[dateField].lte = filters.toDate;
+  }
+  return where;
+};
+
+const userActivityFields = {
+  id: true,
+  name: true,
+  email: true,
+  designation: true,
+  role: true,
+};
+
+const addAttendanceCalculations = (attendance, now = new Date()) => {
+  const end = attendance.clockOut || now;
+  const calculations = calculateAttendanceDuration(
+    attendance.date,
+    attendance.clockIn,
+    end
+  );
+  return { ...attendance, ...calculations };
+};
+
+export const getTodayEmployeeActivity = async (req, res) => {
+  try {
+    const today = getTodayDateString();
+    await closeDueAttendanceSessions();
+    const { start: startOfDay, end: startOfNextDay } = getOfficeDayBounds(today);
+    const [employees, attendances, dailyReports, visitReports] = await Promise.all([
+      prisma.user.findMany({
+        where: { role: { in: ["MEMBER", "ESTIMATOR"] }, status: "ACTIVE" },
+        select: userActivityFields,
+        orderBy: { name: "asc" },
+      }),
+      prisma.attendance.findMany({
+        where: { date: today },
+        include: { user: { select: userActivityFields }, attachments: true },
+        orderBy: [{ clockIn: "desc" }, { id: "desc" }],
+      }),
+      prisma.dailyWorkReport.findMany({
+        where: { createdAt: { gte: startOfDay, lt: startOfNextDay } },
+        include: { user: { select: userActivityFields }, attachments: true },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      }),
+      prisma.customerVisitReport.findMany({
+        where: { createdAt: { gte: startOfDay, lt: startOfNextDay } },
+        include: { user: { select: userActivityFields }, attachments: true },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      }),
+    ]);
+
+    const currentAttendanceByUser = new Map();
+    for (const attendance of attendances) {
+      const current = currentAttendanceByUser.get(attendance.userId);
+      const attendanceIsActive =
+        attendance.status === "CLOCKED_IN" && attendance.clockOut === null;
+      const currentIsActive =
+        current?.status === "CLOCKED_IN" && current.clockOut === null;
+      if (
+        !current ||
+        (attendanceIsActive && !currentIsActive)
+      ) {
+        currentAttendanceByUser.set(attendance.userId, attendance);
+      }
+    }
+
+    const employeeRows = employees.map((employee) => {
+      const attendance = currentAttendanceByUser.get(employee.id) || null;
+      const isClockedIn =
+        attendance?.status === "CLOCKED_IN" && attendance.clockOut === null;
+      return {
+        ...employee,
+        attendance: attendance ? addAttendanceCalculations(attendance) : null,
+        currentStatus: isClockedIn
+          ? "CLOCKED_IN"
+          : attendance
+            ? "CLOCKED_OUT"
+            : "NOT_CLOCKED_IN",
+      };
+    });
+
+    const clockedIn = employeeRows.filter((employee) => employee.currentStatus === "CLOCKED_IN").length;
+    const clockedOut = employeeRows.filter((employee) => employee.currentStatus === "CLOCKED_OUT").length;
+    return res.status(200).json({
+      date: today,
+      officeHours: {
+        startHour: OFFICE_START_HOUR,
+        endHour: OFFICE_END_HOUR,
+        timeZone: OFFICE_TIME_ZONE,
+      },
+      summary: {
+        clockedIn,
+        notClockedIn: employeeRows.length - clockedIn - clockedOut,
+        clockedOut,
+        customerVisits: visitReports.length,
+        dailyReports: dailyReports.length,
+      },
+      employees: employeeRows,
+      attendances: attendances.map((attendance) => addAttendanceCalculations(attendance)),
+      dailyReports,
+      visitReports,
+    });
+  } catch (error) {
+    console.error("Get today's employee activity failed:", error);
+    return res.status(500).json({ message: "Failed to fetch today's employee activity." });
+  }
+};
+
+export const getEmployeeActivityHistory = async (req, res) => {
+  let filters;
+  try {
+    filters = parseActivityFilters(req.query);
+  } catch (error) {
+    return res.status(400).json({ message: error.message });
+  }
+
+  try {
+    const [attendances, dailyReports, visitReports] = await Promise.all([
+      filters.type && filters.type !== "ATTENDANCE"
+        ? []
+        : prisma.attendance.findMany({
+            where: makeActivityWhere(filters, "date"),
+            include: { user: { select: userActivityFields }, attachments: true },
+            orderBy: [{ date: "desc" }, { clockIn: "desc" }],
+          }),
+      filters.type && filters.type !== "DAILY"
+        ? []
+        : prisma.dailyWorkReport.findMany({
+            where: makeActivityWhere(filters, "date"),
+            include: { user: { select: userActivityFields }, attachments: true },
+            orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+          }),
+      filters.type && filters.type !== "VISIT"
+        ? []
+        : prisma.customerVisitReport.findMany({
+            where: makeActivityWhere(filters, "visitDate"),
+            include: { user: { select: userActivityFields }, attachments: true },
+            orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }],
+          }),
+    ]);
+    const records = [
+      ...attendances.map((record) => ({
+        activityType: "ATTENDANCE",
+        activityDate: record.date,
+        submittedAt: record.createdAt,
+        record: addAttendanceCalculations(record),
+        user: record.user,
+      })),
+      ...dailyReports.map((record) => ({
+        activityType: "DAILY",
+        activityDate: record.date,
+        submittedAt: record.createdAt,
+        record,
+        user: record.user,
+      })),
+      ...visitReports.map((record) => ({
+        activityType: "VISIT",
+        activityDate: record.visitDate,
+        submittedAt: record.createdAt,
+        record,
+        user: record.user,
+      })),
+    ].sort((a, b) => {
+      const dateOrder = b.activityDate.localeCompare(a.activityDate);
+      return dateOrder || new Date(b.submittedAt) - new Date(a.submittedAt);
+    });
+
+    return res.status(200).json({ records });
+  } catch (error) {
+    console.error("Get employee activity history failed:", error);
+    return res.status(500).json({ message: "Failed to fetch employee activity history." });
+  }
+};
+
+export const getEmployeeActivityDetails = async (req, res) => {
+  const employeeId = Number(req.params.userId);
+  if (!Number.isInteger(employeeId) || employeeId <= 0) {
+    return res.status(400).json({ message: "Invalid employee ID." });
+  }
+  let filters;
+  try {
+    filters = parseActivityFilters(req.query);
+  } catch (error) {
+    return res.status(400).json({ message: error.message });
+  }
+
+  try {
+    const employee = await prisma.user.findFirst({
+      where: {
+        id: employeeId,
+        role: { in: ["MEMBER", "ESTIMATOR"] },
+      },
+      select: userActivityFields,
+    });
+    if (!employee) {
+      return res.status(404).json({ message: "Employee not found." });
+    }
+
+    const detailFilters = { ...filters, userId: employeeId };
+    const [attendances, dailyReports, visitReports] = await Promise.all([
+      prisma.attendance.findMany({
+        where: makeActivityWhere(detailFilters, "date"),
+        include: { attachments: true },
+        orderBy: [{ date: "desc" }, { clockIn: "desc" }],
+      }),
+      prisma.dailyWorkReport.findMany({
+        where: makeActivityWhere(detailFilters, "date"),
+        include: { attachments: true },
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      }),
+      prisma.customerVisitReport.findMany({
+        where: makeActivityWhere(detailFilters, "visitDate"),
+        include: { attachments: true },
+        orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }],
+      }),
+    ]);
+
+    return res.status(200).json({
+      employee,
+      attendances: attendances.map((attendance) => addAttendanceCalculations(attendance)),
+      dailyReports,
+      visitReports,
+    });
+  } catch (error) {
+    console.error("Get employee activity details failed:", error);
+    return res.status(500).json({ message: "Failed to fetch employee activity details." });
+  }
+};
+
 // =====================================================
 // ATTACHMENT VIEW, DOWNLOAD & DELETE CONTROLLERS
 // =====================================================
@@ -956,8 +1314,13 @@ export const exportActivitiesExcel = async (req, res) => {
         { header: "Clock In Time", key: "clockIn", width: 20 },
         { header: "Clock Out Time", key: "clockOut", width: 20 },
         { header: "Working Hours", key: "workingHours", width: 15 },
+        { header: "Overtime Hours", key: "overtimeHours", width: 15 },
         { header: "Status", key: "status", width: 14 },
+        { header: "Clock Out Source", key: "clockOutSource", width: 18 },
         { header: "Clock In Location", key: "clockInLocation", width: 24 },
+        { header: "Clock In Latitude", key: "clockInLatitude", width: 18 },
+        { header: "Clock In Longitude", key: "clockInLongitude", width: 18 },
+        { header: "Location Accuracy (m)", key: "clockInLocationAccuracy", width: 20 },
         { header: "Clock Out Location", key: "clockOutLocation", width: 24 },
         { header: "Photos Attached", key: "photos", width: 18 },
         { header: "Notes", key: "notes", width: 30 },
@@ -978,11 +1341,20 @@ export const exportActivitiesExcel = async (req, res) => {
           role: att.user?.role || "-",
           designation: att.user?.designation || "-",
           date: att.date,
-          clockIn: att.clockIn ? new Date(att.clockIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-",
-          clockOut: att.clockOut ? new Date(att.clockOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-",
-          workingHours: att.workingHours !== null ? `${att.workingHours} hrs` : "-",
+          clockIn: formatOfficeTime(att.clockIn),
+          clockOut: formatOfficeTime(att.clockOut),
+          workingHours: att.clockOut
+            ? `${calculateAttendanceDuration(att.date, att.clockIn, att.clockOut).workingHours} hrs`
+            : "-",
+          overtimeHours: att.clockOut
+            ? `${calculateAttendanceDuration(att.date, att.clockIn, att.clockOut).overtimeHours} hrs`
+            : "-",
           status: att.status,
+          clockOutSource: att.clockOutSource || "-",
           clockInLocation: att.clockInLocation || "-",
+          clockInLatitude: att.clockInLatitude ?? "-",
+          clockInLongitude: att.clockInLongitude ?? "-",
+          clockInLocationAccuracy: att.clockInLocationAccuracy ?? "-",
           clockOutLocation: att.clockOutLocation || "-",
           photos: photoCount > 0 ? `${photoCount} Photo${photoCount > 1 ? "s" : ""}` : "None",
           notes: [att.clockInNotes, att.clockOutNotes].filter(Boolean).join(" | ") || "-",
@@ -1203,11 +1575,16 @@ export const updateAttendance = async (req, res) => {
       clockOutLocation,
       clockInNotes,
       clockOutNotes,
-      workingHours,
     } = req.body || {};
 
     const dataToUpdate = {};
-    if (date !== undefined) dataToUpdate.date = String(date).trim();
+    if (date !== undefined) {
+      const attendanceDate = String(date).trim();
+      if (!isValidActivityDate(attendanceDate)) {
+        return res.status(400).json({ message: "Attendance date must use YYYY-MM-DD format." });
+      }
+      dataToUpdate.date = attendanceDate;
+    }
     if (clockIn !== undefined) {
       dataToUpdate.clockIn = clockIn ? new Date(clockIn) : existing.clockIn;
     }
@@ -1234,12 +1611,14 @@ export const updateAttendance = async (req, res) => {
     const finalClockIn = dataToUpdate.clockIn || existing.clockIn;
     const finalClockOut = dataToUpdate.clockOut !== undefined ? dataToUpdate.clockOut : existing.clockOut;
 
-    if (workingHours !== undefined && workingHours !== null && workingHours !== "") {
-      dataToUpdate.workingHours = Number(workingHours);
-    } else if (finalClockIn && finalClockOut) {
-      const diffMs = new Date(finalClockOut).getTime() - new Date(finalClockIn).getTime();
-      dataToUpdate.workingHours = Math.max(0, Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100);
-    }
+    dataToUpdate.workingHours = finalClockIn && finalClockOut
+      ? calculateAttendanceDuration(
+          dataToUpdate.date || existing.date,
+          finalClockIn,
+          finalClockOut
+        ).workingHours
+      : null;
+    if (dataToUpdate.clockOut === null) dataToUpdate.clockOutSource = null;
 
     const updated = await prisma.attendance.update({
       where: { id: attendanceId },

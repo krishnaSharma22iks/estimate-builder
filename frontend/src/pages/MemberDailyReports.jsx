@@ -7,6 +7,7 @@ import FileAttachmentUpload, {
   getFileIcon,
   formatFileSize,
 } from "../components/FileAttachmentUpload";
+import { todayInOfficeTimeZone } from "../utils/employeeActivity";
 import "./MembersManagement.css";
 
 export default function MemberDailyReports() {
@@ -23,7 +24,7 @@ export default function MemberDailyReports() {
     tasksPlanned: "",
     challenges: "",
     hoursWorked: "",
-    date: new Date().toISOString().split("T")[0],
+    date: todayInOfficeTimeZone(),
   });
 
   const [pendingFiles, setPendingFiles] = useState([]);
@@ -62,7 +63,7 @@ export default function MemberDailyReports() {
       tasksPlanned: "",
       challenges: "",
       hoursWorked: "",
-      date: new Date().toISOString().split("T")[0],
+      date: todayInOfficeTimeZone(),
     });
     setPendingFiles([]);
     setExistingAttachments([]);
@@ -86,7 +87,7 @@ export default function MemberDailyReports() {
       tasksPlanned: rep.tasksPlanned || "",
       challenges: rep.challenges || "",
       hoursWorked: rep.hoursWorked !== null && rep.hoursWorked !== undefined ? String(rep.hoursWorked) : "",
-      date: rep.date || new Date().toISOString().split("T")[0],
+      date: rep.date || todayInOfficeTimeZone(),
     });
     setPendingFiles([]);
     setExistingAttachments(rep.attachments || []);

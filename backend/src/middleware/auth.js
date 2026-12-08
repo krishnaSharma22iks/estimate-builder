@@ -73,3 +73,11 @@ export const requireMemberOrAdmin = (req, res, next) => {
 
   return next();
 };
+
+export const requireMemberOrEstimator = (req, res, next) => {
+  if (req.user?.role !== "MEMBER" && req.user?.role !== "ESTIMATOR") {
+    return res.status(403).json({ message: "Member or Estimator access required" });
+  }
+
+  return next();
+};

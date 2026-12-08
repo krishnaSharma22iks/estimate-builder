@@ -11,6 +11,8 @@ import salespersonRoutes from "./routes/salespersonRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import memberActivityRoutes from "./routes/memberActivityRoutes.js";
 import mimiRoutes from "./routes/mimiRoutes.js";
+import expenseRoutes from "./routes/expenseRoutes.js";
+import { leaveTypes, leaveRequests, overtimeRequests } from "./routes/leaveOvertimeRoutes.js";
 import { authenticate, requireEstimatorOrAdmin, requireSuperAdmin } from "./middleware/auth.js";
 
 const app = express();
@@ -60,6 +62,10 @@ app.use("/api/company-settings", authenticate, requireSuperAdmin, companySetting
 app.use("/api/sales-team", authenticate, requireEstimatorOrAdmin, salespersonRoutes);
 
 app.use("/api/members", memberActivityRoutes);
+app.use("/api/expenses", expenseRoutes);
+app.use("/api/leave-types", leaveTypes);
+app.use("/api/leave-requests", leaveRequests);
+app.use("/api/overtime-requests", overtimeRequests);
 
 // ========================================
 // API HEALTH CHECK

@@ -30,8 +30,16 @@ import MembersManagement from "./pages/MembersManagement";
 import MemberAttendance from "./pages/MemberAttendance";
 import MemberDailyReports from "./pages/MemberDailyReports";
 import MemberVisitReports from "./pages/MemberVisitReports";
+import SuperAdminActivityToday from "./pages/SuperAdminActivityToday";
+import EmployeeActivityHistory from "./pages/EmployeeActivityHistory";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
+import EmployeeExpenses from "./pages/EmployeeExpenses";
+import AdminExpenses from "./pages/AdminExpenses";
+import ExpenseCategories from "./pages/ExpenseCategories";
+import EmployeeLeaveOvertime from "./pages/EmployeeLeaveOvertime";
+import AdminLeaveOvertime from "./pages/AdminLeaveOvertime";
+import LeaveTypes from "./pages/LeaveTypes";
 import { AuthProvider } from "./contexts/AuthContext.jsx";
 import { useAuth } from "./contexts/useAuth";
 
@@ -47,6 +55,14 @@ function RequireSuperAdmin({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <div style={{ padding: 32 }}>Checking your session...</div>;
   return user?.role === "SUPER_ADMIN"
+    ? children
+    : <Navigate to="/dashboard" replace />;
+}
+
+function RequireMemberOrEstimator({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div style={{ padding: 32 }}>Checking your session...</div>;
+  return user?.role === "MEMBER" || user?.role === "ESTIMATOR"
     ? children
     : <Navigate to="/dashboard" replace />;
 }
@@ -130,6 +146,14 @@ function App() {
               </RequireSuperAdmin>
             }
           />
+          <Route
+            path="/members/activity/today"
+            element={<RequireSuperAdmin><SuperAdminActivityToday /></RequireSuperAdmin>}
+          />
+          <Route
+            path="/members/activity/history"
+            element={<RequireSuperAdmin><EmployeeActivityHistory /></RequireSuperAdmin>}
+          />
 
           {/* ==================================
               MEMBER EMPLOYEE PORTAL
@@ -137,18 +161,48 @@ function App() {
 
           <Route
             path="/member/attendance"
-            element={<MemberAttendance />}
+            element={<RequireMemberOrEstimator><MemberAttendance /></RequireMemberOrEstimator>}
           />
 
           <Route
             path="/member/daily-reports"
-            element={<MemberDailyReports />}
+            element={<RequireMemberOrEstimator><MemberDailyReports /></RequireMemberOrEstimator>}
           />
 
           <Route
             path="/member/visit-reports"
-            element={<MemberVisitReports />}
+            element={<RequireMemberOrEstimator><MemberVisitReports /></RequireMemberOrEstimator>}
           />
+
+          <Route path="/member/expenses" element={<EmployeeExpenses />} />
+          <Route path="/member/expenses/create" element={<EmployeeExpenses />} />
+          <Route path="/member/expenses/history" element={<EmployeeExpenses />} />
+          <Route path="/member/expenses/:id" element={<EmployeeExpenses />} />
+
+          <Route path="/member/leave-requests" element={<RequireMemberOrEstimator><EmployeeLeaveOvertime kind="leave" /></RequireMemberOrEstimator>} />
+          <Route path="/member/leave-requests/new" element={<RequireMemberOrEstimator><EmployeeLeaveOvertime kind="leave" /></RequireMemberOrEstimator>} />
+          <Route path="/member/leave-requests/:id" element={<RequireMemberOrEstimator><EmployeeLeaveOvertime kind="leave" /></RequireMemberOrEstimator>} />
+          <Route path="/member/overtime-requests" element={<RequireMemberOrEstimator><EmployeeLeaveOvertime kind="overtime" /></RequireMemberOrEstimator>} />
+          <Route path="/member/overtime-requests/new" element={<RequireMemberOrEstimator><EmployeeLeaveOvertime kind="overtime" /></RequireMemberOrEstimator>} />
+          <Route path="/member/overtime-requests/:id" element={<RequireMemberOrEstimator><EmployeeLeaveOvertime kind="overtime" /></RequireMemberOrEstimator>} />
+
+          <Route
+            path="/members/expenses"
+            element={<RequireSuperAdmin><AdminExpenses /></RequireSuperAdmin>}
+          />
+          <Route
+            path="/members/expenses/:id"
+            element={<RequireSuperAdmin><AdminExpenses /></RequireSuperAdmin>}
+          />
+          <Route
+            path="/members/expense-categories"
+            element={<RequireSuperAdmin><ExpenseCategories /></RequireSuperAdmin>}
+          />
+          <Route path="/members/leave-requests" element={<RequireSuperAdmin><AdminLeaveOvertime kind="leave" /></RequireSuperAdmin>} />
+          <Route path="/members/leave-requests/:id" element={<RequireSuperAdmin><AdminLeaveOvertime kind="leave" /></RequireSuperAdmin>} />
+          <Route path="/members/overtime-requests" element={<RequireSuperAdmin><AdminLeaveOvertime kind="overtime" /></RequireSuperAdmin>} />
+          <Route path="/members/overtime-requests/:id" element={<RequireSuperAdmin><AdminLeaveOvertime kind="overtime" /></RequireSuperAdmin>} />
+          <Route path="/members/leave-types" element={<RequireSuperAdmin><LeaveTypes /></RequireSuperAdmin>} />
 
           {/* ==================================
               CREATE QUOTATION

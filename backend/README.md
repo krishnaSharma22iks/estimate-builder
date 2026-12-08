@@ -58,6 +58,14 @@ The Super Admin-only Mimi help endpoint uses Gemini. Set `GEMINI_API_KEY` in the
 
 All application APIs except the health endpoint and `/api/auth` recovery/sign-in routes require a server-issued bearer session. Sessions expire after seven days and are stored by token digest. Roles are `SUPER_ADMIN`, `ESTIMATOR`, and `MEMBER`; clients cannot submit or change their role. Product, category, Sales Team, system settings, and account-management mutations require Super Admin. Estimators can create estimates and can edit only their own estimates during the first 12 hours after creation. The API also applies estimate ownership checks to reads and PDF generation. Members use employee activity workflows; Super Admin can access cross-employee activity records.
 
+## Employee activity and automatic clock-out
+
+Super Admin employee activity reuses the existing attendance, daily work report, customer visit, and attachment records. The migration `20261208180000_add_attendance_location_and_clock_out_source` only adds optional attendance location coordinates/accuracy and a clock-out source; existing records are retained. Employee clock-in requires a one-time browser location capture and explicit confirmation. Location is stored only on that attendance record and is visible to the employee and Super Admin; the browser does not continuously track location.
+
+The backend server starts an automatic clock-out worker after startup and checks active attendance sessions every minute. At 7:00 PM Asia/Kolkata, it atomically closes due sessions, records the 7:00 PM cutoff as the clock-out time, marks the source `AUTO`, and derives working duration from timestamps. Startup catch-up applies the same cutoff if the process was restarted after 7:00 PM. Repeated workers cannot close an already-closed record because the update is conditional on the session still being active.
+
+This worker runs in the long-lived Node process started by `npm start`; it is not an external hosting-provider cron job. Keep the backend service running and configured to restart after failures. A platform that can stop the process indefinitely or does not restart it needs an always-on backend instance or a provider-managed scheduled invocation of the same idempotent close operation. If that deployment guarantee is unavailable, the exact 7:00 PM execution time cannot be guaranteed while the service is down, although the next startup will record the missed closure at the 7:00 PM cutoff.
+
 ## Attach Products
 
 Attach Products use the shared `Product` master with `productType` set to `ATTACH`, and their categories are managed independently through `AttachProductCategory`. Attach Product masters retain the same product image and technical-content fields as main products. Main products link to them through `ProductAttachment`; the referenced master is never edited by estimate changes.

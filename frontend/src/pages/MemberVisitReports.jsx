@@ -7,6 +7,7 @@ import FileAttachmentUpload, {
   getFileIcon,
   formatFileSize,
 } from "../components/FileAttachmentUpload";
+import { todayInOfficeTimeZone } from "../utils/employeeActivity";
 import "./MembersManagement.css";
 
 export default function MemberVisitReports() {
@@ -21,7 +22,7 @@ export default function MemberVisitReports() {
   const initialForm = {
     customerName: "",
     companyName: "",
-    visitDate: new Date().toISOString().split("T")[0],
+    visitDate: todayInOfficeTimeZone(),
     visitTime: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     contactPerson: "",
     contactDesignation: "",
@@ -88,7 +89,7 @@ export default function MemberVisitReports() {
     setForm({
       customerName: visit.customerName || "",
       companyName: visit.companyName || "",
-      visitDate: visit.visitDate || new Date().toISOString().split("T")[0],
+      visitDate: visit.visitDate || todayInOfficeTimeZone(),
       visitTime: visit.visitTime || "",
       contactPerson: visit.contactPerson || "",
       contactDesignation: visit.contactDesignation || "",

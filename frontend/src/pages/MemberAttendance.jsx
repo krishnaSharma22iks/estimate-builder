@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import FileAttachmentUpload, {
   getAttachmentViewUrl,
-  getAttachmentDownloadUrl,
 } from "../components/FileAttachmentUpload";
+import { activityTime } from "../utils/employeeActivity";
 import "./MembersManagement.css";
 
 export default function MemberAttendance() {
@@ -15,6 +15,9 @@ export default function MemberAttendance() {
   const [success, setSuccess] = useState("");
 
   const [location, setLocation] = useState("");
+  const [capturedLocation, setCapturedLocation] = useState(null);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [notes, setNotes] = useState("");
   const [photoFiles, setPhotoFiles] = useState([]); // Array with max 1 photo
   const [previewModalImg, setPreviewModalImg] = useState(null);
@@ -42,13 +45,21 @@ export default function MemberAttendance() {
   }, []);
 
   const handleClockIn = async () => {
+    if (!capturedLocation || !locationConfirmed) {
+      setError("Capture and confirm your device location before clocking in.");
+      return;
+    }
+
     try {
       setActionBusy(true);
       setError("");
       setSuccess("");
 
       const formData = new FormData();
-      if (location) formData.append("location", location);
+      formData.append("location", location.trim());
+      formData.append("latitude", String(capturedLocation.latitude));
+      formData.append("longitude", String(capturedLocation.longitude));
+      formData.append("accuracy", String(capturedLocation.accuracy));
       if (notes) formData.append("notes", notes);
       if (photoFiles.length > 0) {
         formData.append("photo", photoFiles[0]);
@@ -57,6 +68,8 @@ export default function MemberAttendance() {
       const res = await api.post("/members/attendance/clock-in", formData);
       setSuccess(res.data?.message || "Clocked in successfully!");
       setLocation("");
+      setCapturedLocation(null);
+      setLocationConfirmed(false);
       setNotes("");
       setPhotoFiles([]);
       await loadData();
@@ -65,6 +78,38 @@ export default function MemberAttendance() {
     } finally {
       setActionBusy(false);
     }
+  };
+
+  const captureClockInLocation = () => {
+    setError("");
+    setCapturedLocation(null);
+    setLocationConfirmed(false);
+    if (!navigator.geolocation) {
+      setError("This device or browser does not support location capture. Clock-in was not recorded.");
+      return;
+    }
+
+    setLocationBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setCapturedLocation({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracy: coords.accuracy,
+        });
+        setLocationBusy(false);
+      },
+      (geolocationError) => {
+        const message = geolocationError.code === 1
+          ? "Location permission was denied. Allow location access in your device settings, then try again. Clock-in was not recorded."
+          : geolocationError.code === 3
+            ? "The device location request timed out. Try again in a place with a clearer signal. Clock-in was not recorded."
+            : "The device could not determine your location. Check location services and try again. Clock-in was not recorded.";
+        setError(message);
+        setLocationBusy(false);
+      },
+      { enableHighAccuracy: false, maximumAge: 0, timeout: 15_000 }
+    );
   };
 
   const handleClockOut = async () => {
@@ -103,7 +148,7 @@ export default function MemberAttendance() {
           <div className="members-eyebrow">Employee Portal</div>
           <h1 className="members-title">Attendance & Punch In/Out</h1>
           <p className="members-subtitle">
-            Log your daily working hours, field locations, attach punch verification photos, and view records.
+            Clock in and out, review your recorded hours, and see your attendance history. Location is captured once when you clock in.
           </p>
         </div>
       </div>
@@ -152,17 +197,23 @@ export default function MemberAttendance() {
             </div>
             {todayAttendance?.clockIn && (
               <div style={{ fontSize: "12px", color: "#4b5563", marginTop: "8px" }}>
-                Punch In: <strong>{new Date(todayAttendance.clockIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong>
+                Punch In: <strong>{activityTime(todayAttendance.clockIn)}</strong>
               </div>
             )}
             {todayAttendance?.clockOut && (
               <div style={{ fontSize: "12px", color: "#4b5563", marginTop: "4px" }}>
-                Punch Out: <strong>{new Date(todayAttendance.clockOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong>
+                Punch Out: <strong>{activityTime(todayAttendance.clockOut)}</strong>
+              </div>
+            )}
+            {todayAttendance?.clockOutSource === "AUTO" && (
+              <div style={{ fontSize: "12px", color: "#a16207", fontWeight: 700, marginTop: "4px" }}>
+                Automatically closed at 7:00 PM
               </div>
             )}
             {todayAttendance?.workingHours !== null && todayAttendance?.workingHours !== undefined && (
               <div style={{ fontSize: "13px", color: "#0369a1", fontWeight: 700, marginTop: "6px" }}>
-                Total: {todayAttendance.workingHours} hours
+                Recorded duration: {todayAttendance.workingHours} hours
+                {todayAttendance.overtimeHours > 0 && ` · ${todayAttendance.overtimeHours} hours after 6 PM`}
               </div>
             )}
 
@@ -200,8 +251,40 @@ export default function MemberAttendance() {
 
           {/* Action Form */}
           <div style={{ flex: 1, minWidth: "280px" }}>
+            {!isClockedIn && (
+              <div className="attendance-location-capture">
+                <p>
+                  Clock In captures your device location once for this attendance record only.
+                  Location is not continuously tracked.
+                </p>
+                <button
+                  type="button"
+                  className="members-btn-secondary"
+                  onClick={captureClockInLocation}
+                  disabled={locationBusy || actionBusy}
+                >
+                  {locationBusy ? "Getting location…" : capturedLocation ? "Capture location again" : "Allow and capture location"}
+                </button>
+                {capturedLocation && (
+                  <div className="attendance-location-confirm">
+                    <span>
+                      Coordinates: {capturedLocation.latitude.toFixed(5)}, {capturedLocation.longitude.toFixed(5)}
+                      {" · "}device-reported accuracy ±{Math.round(capturedLocation.accuracy)} m
+                    </span>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={locationConfirmed}
+                        onChange={(event) => setLocationConfirmed(event.target.checked)}
+                      />
+                      Confirm this captured location for this clock-in
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
             <div className="members-form-group" style={{ marginBottom: "10px" }}>
-              <label>Location / Site</label>
+              <label>{isClockedIn ? "Clock-out location / site (optional)" : "Site name (optional)"}</label>
               <input
                 type="text"
                 placeholder="e.g. Head Office / Client Workshop, Manesar"
@@ -238,7 +321,7 @@ export default function MemberAttendance() {
                   type="button"
                   className="members-btn-primary"
                   style={{ background: "#059669", padding: "10px 24px", fontSize: "14px" }}
-                  disabled={actionBusy}
+                  disabled={actionBusy || locationBusy || !capturedLocation || !locationConfirmed}
                   onClick={handleClockIn}
                 >
                   {actionBusy ? "Processing..." : "⏱ Clock In Now"}
@@ -267,7 +350,7 @@ export default function MemberAttendance() {
           </h3>
         </div>
         <div className="members-table-wrap">
-          <table className="members-table">
+          <table className="members-table attendance-history-table">
             <thead>
               <tr>
                 <th>Date</th>
@@ -298,15 +381,18 @@ export default function MemberAttendance() {
               ) : (
                 history.map((record) => (
                   <tr key={record.id}>
-                    <td><strong>{record.date}</strong></td>
-                    <td>{new Date(record.clockIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
-                    <td>
+                    <td data-label="Date"><strong>{record.date}</strong></td>
+                    <td data-label="Clock In">{activityTime(record.clockIn)}</td>
+                    <td data-label="Clock Out">
                       {record.clockOut
-                        ? new Date(record.clockOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                        ? activityTime(record.clockOut)
                         : "-"}
                     </td>
-                    <td>{record.workingHours !== null ? `${record.workingHours} hrs` : "In Progress"}</td>
-                    <td>
+                    <td data-label="Working Hours">
+                      {record.workingHours !== null ? `${record.workingHours} hrs` : "In Progress"}
+                      {record.overtimeHours > 0 && <div className="members-user-subtext">After 6 PM: {record.overtimeHours} hrs</div>}
+                    </td>
+                    <td data-label="Location / Notes">
                       <div>{record.clockInLocation || record.clockOutLocation || "-"}</div>
                       {(record.clockInNotes || record.clockOutNotes) && (
                         <div className="members-user-subtext">
@@ -314,7 +400,7 @@ export default function MemberAttendance() {
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Photo Proofs">
                       {record.attachments && record.attachments.length > 0 ? (
                         <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
                           {record.attachments.map((att) => (
@@ -340,9 +426,11 @@ export default function MemberAttendance() {
                         <span style={{ color: "#94a3b8", fontSize: "12px" }}>No photo</span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className={`badge-status ${record.status === "CLOCKED_OUT" ? "active" : "inactive"}`}>
-                        {record.status === "CLOCKED_OUT" ? "Completed" : "Clocked In"}
+                        {record.clockOutSource === "AUTO"
+                          ? "Auto clock-out"
+                          : record.status === "CLOCKED_OUT" ? "Clocked Out" : "Clocked In"}
                       </span>
                     </td>
                   </tr>

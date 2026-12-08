@@ -10,7 +10,9 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const { user, isSuperAdmin, signOut } = useAuth();
   const isMembersManagementRoute =
-    location.pathname === "/members-management" || location.pathname.startsWith("/member/");
+    location.pathname === "/members-management" ||
+    location.pathname.startsWith("/member/") ||
+    location.pathname.startsWith("/members/");
   const superAdminNavView = isMembersManagementRoute ? "members" : "estimates";
 
   const handleSignOut = async () => {
@@ -34,6 +36,14 @@ export default function AdminLayout() {
       return "Members Management";
     }
 
+    if (location.pathname.includes("/members/activity/today")) {
+      return "Today’s Live Activity";
+    }
+
+    if (location.pathname.includes("/members/activity/history")) {
+      return "Employee Activity History";
+    }
+
     if (location.pathname.includes("member/attendance")) {
       return "Attendance & Clock In/Out";
     }
@@ -44,6 +54,26 @@ export default function AdminLayout() {
 
     if (location.pathname.includes("member/visit-reports")) {
       return "Customer Visit Reports";
+    }
+
+    if (location.pathname.includes("leave-requests")) {
+      return "Leave Requests";
+    }
+
+    if (location.pathname.includes("overtime-requests")) {
+      return "Overtime Requests";
+    }
+
+    if (location.pathname.includes("leave-types")) {
+      return "Leave Types";
+    }
+
+    if (location.pathname.includes("/expenses")) {
+      return "Expense Management";
+    }
+
+    if (location.pathname.includes("expense-categories")) {
+      return "Expense Categories";
     }
 
     if (location.pathname.includes("create-quotation")) {
@@ -102,6 +132,10 @@ export default function AdminLayout() {
           { name: "Attendance & Punch", path: "/member/attendance", icon: "⏱" },
           { name: "Daily Work Reports", path: "/member/daily-reports", icon: "📋" },
           { name: "Customer Visit Reports", path: "/member/visit-reports", icon: "📍" },
+          { name: "Create Expense", path: "/member/expenses/create", icon: "＋" },
+          { name: "My Expenses", path: "/member/expenses/history", icon: "₹" },
+          { name: "Leave Requests", path: "/member/leave-requests", icon: "◷" },
+          { name: "Overtime Requests", path: "/member/overtime-requests", icon: "⏱" },
         ],
       },
     ];
@@ -117,6 +151,20 @@ export default function AdminLayout() {
           { name: "Attendance & Punch", path: "/member/attendance", icon: "⏱" },
           { name: "Daily Work Reports", path: "/member/daily-reports", icon: "📋" },
           { name: "Customer Visit Reports", path: "/member/visit-reports", icon: "📍" },
+        ],
+      },
+      {
+        groupLabel: "Expense Management",
+        items: [
+          { name: "Create Expense", path: "/member/expenses/create", icon: "＋" },
+          { name: "My Expenses", path: "/member/expenses/history", icon: "₹" },
+        ],
+      },
+      {
+        groupLabel: "Leave & Overtime",
+        items: [
+          { name: "Leave Requests", path: "/member/leave-requests", icon: "◷" },
+          { name: "Overtime Requests", path: "/member/overtime-requests", icon: "⏱" },
         ],
       },
       {
@@ -168,11 +216,20 @@ export default function AdminLayout() {
         ],
       },
       {
+        groupLabel: "Employee Activity",
+        items: [
+          { name: "Today’s Live Activity", path: "/members/activity/today", icon: "◉" },
+          { name: "Employee Activity History", path: "/members/activity/history", icon: "▤" },
+        ],
+      },
+      {
         groupLabel: "Employee Activity & Portal",
         items: [
-          { name: "My Attendance", path: "/member/attendance", icon: "⏱" },
-          { name: "Daily Work Reports", path: "/member/daily-reports", icon: "📋" },
-          { name: "Customer Visits", path: "/member/visit-reports", icon: "📍" },
+          { name: "Expenses", path: "/members/expenses", icon: "₹" },
+          { name: "Expense Categories", path: "/members/expense-categories", icon: "◫" },
+          { name: "Leave Requests", path: "/members/leave-requests", icon: "◷" },
+          { name: "Overtime Requests", path: "/members/overtime-requests", icon: "⏱" },
+          { name: "Leave Types", path: "/members/leave-types", icon: "◫" },
         ],
       },
     ];

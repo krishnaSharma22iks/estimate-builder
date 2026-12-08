@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import FileAttachmentUpload, {
   getAttachmentViewUrl,
@@ -14,6 +15,7 @@ const FALLBACK_IMAGE_DATA_URI =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'><rect width='80' height='80' fill='%23F1F5F9' rx='6'/><circle cx='32' cy='28' r='5' fill='%23CBD5E1'/><path d='M20 54L35 38L48 50L56 42L65 54H15' fill='%23CBD5E1'/><text x='40' y='68' text-anchor='middle' fill='%2364748B' font-family='sans-serif' font-size='8' font-weight='600'>No Image</text></svg>";
 
 export default function MembersManagement() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("estimators"); // "estimators" | "members" | "reports"
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +42,7 @@ export default function MembersManagement() {
   const [newPassword, setNewPassword] = useState("");
 
   // Single Member Activity state for modal
-  const [memberActivities, setMemberActivities] = useState({
+  const [memberActivities] = useState({
     loading: false,
     attendances: [],
     dailyReports: [],
@@ -267,29 +269,8 @@ export default function MembersManagement() {
     setModalMode("delete-user");
   };
 
-  const handleOpenActivity = async (user) => {
-    resetForm();
-    setSelectedUser(user);
-    setModalMode("view-activity");
-    setMemberActivities({ loading: true, attendances: [], dailyReports: [], visitReports: [] });
-
-    try {
-      const [attRes, dailyRes, visitRes] = await Promise.all([
-        api.get(`/members/attendance/all?userId=${user.id}`),
-        api.get(`/members/reports/daily/all?userId=${user.id}`),
-        api.get(`/members/reports/visit/all?userId=${user.id}`),
-      ]);
-      setMemberActivities({
-        loading: false,
-        attendances: attRes.data?.attendances || [],
-        dailyReports: dailyRes.data?.reports || [],
-        visitReports: visitRes.data?.reports || [],
-      });
-    } catch (err) {
-      console.error("Fetch activities failed:", err);
-      setMemberActivities((prev) => ({ ...prev, loading: false }));
-    }
-  };
+  const handleOpenActivity = (user) =>
+    navigate("/members/activity/history", { state: { employeeId: user.id } });
 
   // Excel Export Handler
   const handleExportExcel = async (type = "all") => {
@@ -887,17 +868,6 @@ export default function MembersManagement() {
         >
           <span>Members</span>
           <span className="members-tab-count">{members.length}</span>
-        </button>
-        <button
-          type="button"
-          className={`members-tab-btn ${activeTab === "reports" ? "is-active" : ""}`}
-          onClick={() => {
-            setActiveTab("reports");
-            setSearch("");
-          }}
-        >
-          <span>Activity & Excel Reports</span>
-          <span className="members-tab-count">📊</span>
         </button>
       </div>
 

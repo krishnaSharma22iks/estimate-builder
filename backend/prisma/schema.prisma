@@ -48,13 +48,25 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  sessions             AuthSession[]
-  passwordResets       PasswordReset[]
-  quotations           Quotation[]           @relation("QuotationCreator")
-  attendances          Attendance[]
-  dailyWorkReports     DailyWorkReport[]
-  customerVisitReports CustomerVisitReport[]
-  activityAttachments  ActivityAttachment[]
+  sessions                   AuthSession[]
+  passwordResets             PasswordReset[]
+  quotations                 Quotation[]                 @relation("QuotationCreator")
+  attendances                Attendance[]
+  dailyWorkReports           DailyWorkReport[]
+  customerVisitReports       CustomerVisitReport[]
+  activityAttachments        ActivityAttachment[]
+  expenses                   Expense[]                   @relation("ExpenseEmployee")
+  reviewedExpenses           Expense[]                   @relation("ExpenseReviewer")
+  expenseAttachments         ExpenseAttachment[]
+  expenseReviews             ExpenseReview[]
+  leaveRequests              LeaveRequest[]              @relation("LeaveEmployee")
+  reviewedLeaveRequests      LeaveRequest[]              @relation("LeaveReviewer")
+  leaveRequestActions        LeaveRequestAction[]        @relation("LeaveActionActor")
+  leaveRequestAttachments    LeaveRequestAttachment[]    @relation("LeaveAttachmentUploader")
+  overtimeRequests           OvertimeRequest[]           @relation("OvertimeEmployee")
+  reviewedOvertimeRequests   OvertimeRequest[]           @relation("OvertimeReviewer")
+  overtimeRequestActions     OvertimeRequestAction[]     @relation("OvertimeActionActor")
+  overtimeRequestAttachments OvertimeRequestAttachment[] @relation("OvertimeAttachmentUploader")
 }
 
 model AuthSession {
@@ -95,9 +107,13 @@ model Attendance {
   clockIn          DateTime  @default(now())
   clockOut         DateTime?
   clockInLocation  String?
+  clockInLatitude  Float?
+  clockInLongitude Float?
+  clockInLocationAccuracy Float?
   clockOutLocation String?
   clockInNotes     String?
   clockOutNotes    String?
+  clockOutSource   String?
   workingHours     Float?
   status           String    @default("CLOCKED_IN") // "CLOCKED_IN", "CLOCKED_OUT"
   createdAt        DateTime  @default(now())
@@ -107,6 +123,7 @@ model Attendance {
 
   @@index([userId])
   @@index([date])
+  @@index([status, clockOut])
 }
 
 model DailyWorkReport {
@@ -651,4 +668,267 @@ model CompanySettings {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// =====================================================
+// EXPENSE MANAGEMENT
+// =====================================================
+
+model ExpenseCategory {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  expenses Expense[]
+
+  @@index([isActive])
+}
+
+model Expense {
+  id Int @id @default(autoincrement())
+
+  employeeId    Int?
+  employee      User?  @relation("ExpenseEmployee", fields: [employeeId], references: [id], onDelete: SetNull)
+  employeeName  String
+  employeeEmail String
+
+  categoryId   Int?
+  category     ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  categoryName String
+
+  title       String
+  description String?
+  expenseDate DateTime
+  submittedAt DateTime @default(now())
+
+  subtotal    Float @default(0)
+  taxAmount   Float @default(0)
+  totalAmount Float @default(0)
+
+  status         String    @default("PENDING")
+  reviewerId     Int?
+  reviewer       User?     @relation("ExpenseReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewedAt     DateTime?
+  reviewComments String?
+
+  lineItems   ExpenseLineItem[]
+  attachments ExpenseAttachment[]
+  reviews     ExpenseReview[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId, submittedAt])
+  @@index([categoryId])
+  @@index([status, submittedAt])
+  @@index([expenseDate])
+}
+
+model ExpenseLineItem {
+  id Int @id @default(autoincrement())
+
+  expenseId Int
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  description String
+  amount      Float
+  taxRate     Float  @default(0)
+  taxAmount   Float  @default(0)
+  totalAmount Float
+  sortOrder   Int    @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expenseId, sortOrder])
+}
+
+model ExpenseAttachment {
+  id Int @id @default(autoincrement())
+
+  expenseId Int
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  originalName String
+  storedName   String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  uploadedById Int
+  uploadedBy   User   @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expenseId])
+  @@index([uploadedById])
+}
+
+model ExpenseReview {
+  id Int @id @default(autoincrement())
+
+  expenseId  Int
+  expense    Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  reviewerId Int
+  reviewer   User    @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  decision  String
+  comments  String?
+  createdAt DateTime @default(now())
+
+  @@index([expenseId, createdAt])
+}
+
+// =====================================================
+// LEAVE & OVERTIME REQUESTS
+// =====================================================
+
+model LeaveType {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  requests LeaveRequest[]
+
+  @@index([isActive])
+}
+
+model LeaveRequest {
+  id Int @id @default(autoincrement())
+
+  employeeId    Int?
+  employee      User?  @relation("LeaveEmployee", fields: [employeeId], references: [id], onDelete: SetNull)
+  employeeName  String
+  employeeEmail String
+
+  leaveTypeId   Int?
+  leaveType     LeaveType? @relation(fields: [leaveTypeId], references: [id], onDelete: SetNull)
+  leaveTypeName String
+
+  startDate     DateTime
+  endDate       DateTime
+  daysRequested Int
+  reason        String
+  submittedAt   DateTime @default(now())
+
+  status         String    @default("PENDING")
+  reviewerId     Int?
+  reviewer       User?     @relation("LeaveReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewedAt     DateTime?
+  reviewComments String?
+
+  actions     LeaveRequestAction[]
+  attachments LeaveRequestAttachment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId, submittedAt])
+  @@index([leaveTypeId])
+  @@index([status, submittedAt])
+  @@index([startDate])
+}
+
+model LeaveRequestAction {
+  id Int @id @default(autoincrement())
+
+  requestId Int
+  request   LeaveRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  actorId   Int?
+  actor     User?        @relation("LeaveActionActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorName String
+  action    String
+  comments  String?
+  createdAt DateTime     @default(now())
+
+  @@index([requestId, createdAt])
+}
+
+model LeaveRequestAttachment {
+  id Int @id @default(autoincrement())
+
+  requestId    Int
+  request      LeaveRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  originalName String
+  storedName   String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  uploadedById Int?
+  uploadedBy   User?        @relation("LeaveAttachmentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([requestId])
+}
+
+model OvertimeRequest {
+  id Int @id @default(autoincrement())
+
+  employeeId    Int?
+  employee      User?  @relation("OvertimeEmployee", fields: [employeeId], references: [id], onDelete: SetNull)
+  employeeName  String
+  employeeEmail String
+
+  overtimeDate DateTime
+  hours        Float
+  reason       String
+  submittedAt  DateTime @default(now())
+
+  status         String    @default("PENDING")
+  reviewerId     Int?
+  reviewer       User?     @relation("OvertimeReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewedAt     DateTime?
+  reviewComments String?
+
+  actions     OvertimeRequestAction[]
+  attachments OvertimeRequestAttachment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId, submittedAt])
+  @@index([status, submittedAt])
+  @@index([overtimeDate])
+}
+
+model OvertimeRequestAction {
+  id Int @id @default(autoincrement())
+
+  requestId Int
+  request   OvertimeRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  actorId   Int?
+  actor     User?           @relation("OvertimeActionActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorName String
+  action    String
+  comments  String?
+  createdAt DateTime        @default(now())
+
+  @@index([requestId, createdAt])
+}
+
+model OvertimeRequestAttachment {
+  id Int @id @default(autoincrement())
+
+  requestId    Int
+  request      OvertimeRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  originalName String
+  storedName   String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  uploadedById Int?
+  uploadedBy   User?           @relation("OvertimeAttachmentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([requestId])
 }
