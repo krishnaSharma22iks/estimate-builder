@@ -21,6 +21,12 @@ import AttachProductCategories from "./pages/AttachProductCategories";
 import ProductList from "./pages/ProductList";
 import Category from "./pages/Category";
 import QuotationList from "./pages/QuotationList";
+import ClientList from "./pages/ClientList";
+import ClientForm from "./pages/ClientForm";
+import ClientProfile from "./pages/ClientProfile";
+import ClientAssignments from "./pages/ClientAssignments";
+import ClientAssignmentForm from "./pages/ClientAssignmentForm";
+import ClientAssignmentDetails from "./pages/ClientAssignmentDetails";
 import ViewQuotation from "./pages/ViewQuotation";
 import EditQuotation from "./pages/EditQuotation";
 import Settings from "./pages/Settings";
@@ -226,6 +232,63 @@ function App() {
             element={
               <RequireEstimatorOrAdmin>
                 <QuotationList />
+              </RequireEstimatorOrAdmin>
+            }
+          />
+
+          <Route
+            path="/clients"
+            element={
+              <RequireEstimatorOrAdmin>
+                <ClientList />
+              </RequireEstimatorOrAdmin>
+            }
+          />
+          <Route
+            path="/assignments"
+            element={<RequireSuperAdmin><ClientAssignments isAdmin /></RequireSuperAdmin>}
+          />
+          <Route
+            path="/assignments/new"
+            element={<RequireSuperAdmin><ClientAssignmentForm /></RequireSuperAdmin>}
+          />
+          <Route
+            path="/assignments/:id/edit"
+            element={<RequireSuperAdmin><ClientAssignmentForm /></RequireSuperAdmin>}
+          />
+          <Route
+            path="/assignments/:id"
+            element={<RequireSuperAdmin><ClientAssignmentDetails /></RequireSuperAdmin>}
+          />
+          <Route
+            path="/my-assignments"
+            element={<RequireMemberOrEstimator><ClientAssignments /></RequireMemberOrEstimator>}
+          />
+          <Route
+            path="/my-assignments/:id"
+            element={<RequireMemberOrEstimator><ClientAssignmentDetails /></RequireMemberOrEstimator>}
+          />
+          <Route
+            path="/clients/new"
+            element={
+              <RequireEstimatorOrAdmin>
+                <ClientForm />
+              </RequireEstimatorOrAdmin>
+            }
+          />
+          <Route
+            path="/clients/:id/edit"
+            element={
+              <RequireEstimatorOrAdmin>
+                <ClientForm />
+              </RequireEstimatorOrAdmin>
+            }
+          />
+          <Route
+            path="/clients/:id"
+            element={
+              <RequireEstimatorOrAdmin>
+                <ClientProfile />
               </RequireEstimatorOrAdmin>
             }
           />

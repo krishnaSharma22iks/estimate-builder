@@ -371,6 +371,10 @@ function ViewQuotation() {
               {quotation.quotationNumber}
             </h2>
 
+            <p className="small-label">
+              QUOTATION HEADING: {quotation.quotationHeading || "ESTIMATE"}
+            </p>
+
             <div className="status-badge">
               Active Quotation
             </div>

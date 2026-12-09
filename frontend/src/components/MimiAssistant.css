@@ -1,59 +1,91 @@
 .mimi-assistant {
+  --mimi-safe-top: env(safe-area-inset-top, 0px);
+  --mimi-safe-right: env(safe-area-inset-right, 0px);
+  --mimi-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --mimi-safe-left: env(safe-area-inset-left, 0px);
   position: fixed;
-  right: 24px;
-  bottom: 22px;
-  z-index: 120;
+  inset: 0;
+  z-index: 89;
+  pointer-events: none;
   font-family: inherit;
 }
 
 .mimi-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 54px;
-  padding: 7px 16px 7px 8px;
-  border: 0;
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  display: grid;
+  width: 58px;
+  height: 58px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 3px;
+  border: 1px solid rgba(127, 29, 29, 0.18);
   border-radius: 999px;
-  background: #b91c1c;
-  color: #fff;
-  box-shadow: 0 5px 18px rgba(127, 29, 29, 0.25);
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.2);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
-.mimi-toggle:hover,
+.mimi-toggle:active {
+  cursor: grabbing;
+  transform: none;
+}
+
+.mimi-toggle:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.24);
+}
+
+.mimi-toggle:focus-visible {
+  outline: 3px solid rgba(185, 28, 28, 0.35);
+  outline-offset: 3px;
+}
+
 .mimi-send:hover:not(:disabled) {
   background: #991b1b;
 }
 
-.mimi-toggle-face,
+.mimi-toggle-image,
 .mimi-avatar {
-  display: grid;
-  place-items: center;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #fff1f2;
-  color: #9f1239;
-  font-weight: 800;
 }
 
-.mimi-toggle-face {
-  width: 38px;
-  height: 38px;
-  font-size: 19px;
+.mimi-toggle-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.mimi-avatar {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  object-fit: cover;
+  object-position: center 30%;
 }
 
 .mimi-chat {
-  position: absolute;
-  right: 0;
-  bottom: 68px;
+  position: fixed;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  width: min(380px, calc(100vw - 32px));
-  height: min(560px, calc(100dvh - 112px));
-  min-height: min(300px, calc(100dvh - 112px));
+  right: auto;
+  bottom: auto;
+  width: min(380px, calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  height: min(560px, calc(100dvh - 156px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  min-height: min(300px, calc(100dvh - 156px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  box-sizing: border-box;
   overflow: hidden;
+  pointer-events: auto;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
   background: #fff;
@@ -67,12 +99,6 @@
   padding: 13px 15px;
   border-bottom: 1px solid #e2e8f0;
   background: #fffafa;
-}
-
-.mimi-avatar {
-  width: 38px;
-  height: 38px;
-  font-size: 20px;
 }
 
 .mimi-heading {
@@ -219,13 +245,14 @@
 }
 
 @media (max-width: 480px) {
-  .mimi-assistant {
-    right: 12px;
-    bottom: 14px;
+  .mimi-toggle {
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
 
   .mimi-chat {
-    right: -4px;
-    height: min(560px, calc(100dvh - 96px));
+    width: min(380px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    height: min(560px, calc(100dvh - 160px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    min-height: min(240px, calc(100dvh - 160px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
   }
 }

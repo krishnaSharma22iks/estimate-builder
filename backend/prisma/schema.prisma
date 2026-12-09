@@ -12,18 +12,31 @@ datasource db {
 // =====================================================
 
 model Customer {
-  id      Int     @id @default(autoincrement())
-  name    String
-  company String?
-  phone   String?
-  email   String?
-  address String?
-  gstin   String?
+  id       Int     @id @default(autoincrement())
+  name     String
+  company  String?
+  phone    String?
+  email    String?
+  address  String?
+  gstin    String?
+  city     String?
+  state    String?
+  country  String?
+  industry String?
+  notes    String?
+
+  createdByUserId Int?
+  createdByUser   User? @relation("CustomerCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  quotations Quotation[]
+  quotations        Quotation[]
+  externalEstimates ExternalEstimate[]
+  machineEntries    ClientMachine[]
+  assignments       ClientAssignment[]
+
+  @@index([createdByUserId])
 }
 
 model Salesperson {
@@ -48,25 +61,35 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  sessions                   AuthSession[]
-  passwordResets             PasswordReset[]
-  quotations                 Quotation[]                 @relation("QuotationCreator")
-  attendances                Attendance[]
-  dailyWorkReports           DailyWorkReport[]
-  customerVisitReports       CustomerVisitReport[]
-  activityAttachments        ActivityAttachment[]
-  expenses                   Expense[]                   @relation("ExpenseEmployee")
-  reviewedExpenses           Expense[]                   @relation("ExpenseReviewer")
-  expenseAttachments         ExpenseAttachment[]
-  expenseReviews             ExpenseReview[]
-  leaveRequests              LeaveRequest[]              @relation("LeaveEmployee")
-  reviewedLeaveRequests      LeaveRequest[]              @relation("LeaveReviewer")
-  leaveRequestActions        LeaveRequestAction[]        @relation("LeaveActionActor")
-  leaveRequestAttachments    LeaveRequestAttachment[]    @relation("LeaveAttachmentUploader")
-  overtimeRequests           OvertimeRequest[]           @relation("OvertimeEmployee")
-  reviewedOvertimeRequests   OvertimeRequest[]           @relation("OvertimeReviewer")
-  overtimeRequestActions     OvertimeRequestAction[]     @relation("OvertimeActionActor")
-  overtimeRequestAttachments OvertimeRequestAttachment[] @relation("OvertimeAttachmentUploader")
+  sessions                      AuthSession[]
+  passwordResets                PasswordReset[]
+  quotations                    Quotation[]                 @relation("QuotationCreator")
+  quotationStatusUpdates        Quotation[]                 @relation("QuotationSalesStatusUpdater")
+  createdCustomers              Customer[]                  @relation("CustomerCreator")
+  uploadedExternalEstimates     ExternalEstimate[]          @relation("ExternalEstimateUploader")
+  externalEstimateStatusUpdates ExternalEstimate[]          @relation("ExternalEstimateStatusUpdater")
+  recordedClientMachines        ClientMachine[]
+  createdClientAssignments      ClientAssignment[]          @relation("ClientAssignmentCreator")
+  assignedClientAssignments     ClientAssignment[]          @relation("ClientAssignmentAssignee")
+  clientAssignmentUpdates       ClientAssignmentUpdate[]
+  clientAssignmentEvents        ClientAssignmentEvent[]
+  createdAssignmentReasons      AssignmentReason[]
+  attendances                   Attendance[]
+  dailyWorkReports              DailyWorkReport[]
+  customerVisitReports          CustomerVisitReport[]
+  activityAttachments           ActivityAttachment[]
+  expenses                      Expense[]                   @relation("ExpenseEmployee")
+  reviewedExpenses              Expense[]                   @relation("ExpenseReviewer")
+  expenseAttachments            ExpenseAttachment[]
+  expenseReviews                ExpenseReview[]
+  leaveRequests                 LeaveRequest[]              @relation("LeaveEmployee")
+  reviewedLeaveRequests         LeaveRequest[]              @relation("LeaveReviewer")
+  leaveRequestActions           LeaveRequestAction[]        @relation("LeaveActionActor")
+  leaveRequestAttachments       LeaveRequestAttachment[]    @relation("LeaveAttachmentUploader")
+  overtimeRequests              OvertimeRequest[]           @relation("OvertimeEmployee")
+  reviewedOvertimeRequests      OvertimeRequest[]           @relation("OvertimeReviewer")
+  overtimeRequestActions        OvertimeRequestAction[]     @relation("OvertimeActionActor")
+  overtimeRequestAttachments    OvertimeRequestAttachment[] @relation("OvertimeAttachmentUploader")
 }
 
 model AuthSession {
@@ -220,6 +243,7 @@ model ProductCategory {
 
   products        Product[]
   additionalItems ProductAdditionalItem[]
+  clientMachineEntries ClientMachine[]
 }
 
 model AttachProductCategory {
@@ -299,6 +323,7 @@ model Product {
   // ===================================================
 
   quotationItems QuotationItem[]
+  clientMachineEntries ClientMachine[]
 
   // ===================================================
   // TIMESTAMPS
@@ -404,8 +429,9 @@ model ProductAdditionalItem {
 // =====================================================
 
 model Quotation {
-  id              Int    @id @default(autoincrement())
-  quotationNumber String @unique
+  id               Int    @id @default(autoincrement())
+  quotationNumber  String @unique
+  quotationHeading String @default("ESTIMATE")
 
   date       DateTime
   validUntil DateTime?
@@ -423,12 +449,19 @@ model Quotation {
   createdByUserId Int?
   createdByUser   User? @relation("QuotationCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
+  salesStatus           String   @default("PENDING")
+  statusUpdatedAt       DateTime @default(now())
+  statusNote            String?
+  statusUpdatedByUserId Int?
+  statusUpdatedByUser   User?    @relation("QuotationSalesStatusUpdater", fields: [statusUpdatedByUserId], references: [id], onDelete: SetNull)
+
   // ===================================================
   // ITEMS
   // ===================================================
 
   items           QuotationItem[]
   additionalItems QuotationAdditionalItem[]
+  assignmentMachineEntries ClientAssignmentMachine[]
 
   // ===================================================
   // TOTALS
@@ -461,6 +494,194 @@ model Quotation {
 
   @@index([salespersonId])
   @@index([createdByUserId])
+  @@index([salesStatus, date])
+  @@index([statusUpdatedByUserId])
+}
+
+model ExternalEstimate {
+  id                Int       @id @default(autoincrement())
+  customerId        Int
+  customer          Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  estimateNumber    String?
+  estimateDate      DateTime?
+  notes             String?
+  originalName      String
+  storedName        String
+  filePath          String
+  mimeType          String
+  fileSize          Int
+  salesStatus       String    @default("PENDING")
+  statusUpdatedAt   DateTime  @default(now())
+  statusNote        String?
+  uploadedById      Int
+  uploadedBy        User      @relation("ExternalEstimateUploader", fields: [uploadedById], references: [id], onDelete: Cascade)
+  statusUpdatedById Int?
+  statusUpdatedBy   User?     @relation("ExternalEstimateStatusUpdater", fields: [statusUpdatedById], references: [id], onDelete: SetNull)
+  assignmentSelections ClientAssignmentExternalEstimate[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([customerId, estimateDate])
+  @@index([customerId, salesStatus])
+  @@index([uploadedById])
+}
+
+model ClientMachine {
+  id          Int      @id @default(autoincrement())
+  customerId  Int
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  productId   Int?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  categoryId  Int?
+  category    ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryName String
+  machineName String
+  model       String?
+  quantity    Float    @default(1)
+  quotedPrice Float?
+  notes       String?
+  details     String?
+  isManual    Boolean  @default(false)
+  createdById Int?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  assignments ClientAssignmentMachine[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([customerId, createdAt])
+  @@index([productId])
+  @@index([categoryId])
+  @@index([categoryName])
+  @@index([machineName])
+}
+
+model AssignmentReason {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  isActive    Boolean  @default(true)
+  createdById Int?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  assignments ClientAssignment[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive, name])
+}
+
+model ClientAssignment {
+  id            Int      @id @default(autoincrement())
+  clientId      Int
+  client        Customer @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdById   Int?
+  createdBy     User?    @relation("ClientAssignmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  assignedToId  Int?
+  assignedTo    User?    @relation("ClientAssignmentAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  reasonId      Int
+  reason        AssignmentReason @relation(fields: [reasonId], references: [id], onDelete: Restrict)
+  reasonName    String
+  instructions  String?
+  assignedDate  DateTime @default(now())
+  dueDate       DateTime?
+  status        String   @default("ASSIGNED")
+  machines      ClientAssignmentMachine[]
+  tasks         ClientAssignmentTask[]
+  estimates     ClientAssignmentExternalEstimate[]
+  updates       ClientAssignmentUpdate[]
+  events        ClientAssignmentEvent[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([assignedToId, status, dueDate])
+  @@index([clientId, assignedDate])
+  @@index([reasonId])
+}
+
+model ClientAssignmentMachine {
+  id              Int       @id @default(autoincrement())
+  assignmentId    Int
+  assignment      ClientAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  clientMachineId Int?
+  clientMachine   ClientMachine? @relation(fields: [clientMachineId], references: [id], onDelete: SetNull)
+  quotationItemId Int?
+  quotationItem   QuotationItem? @relation(fields: [quotationItemId], references: [id], onDelete: SetNull)
+  quotationId     Int?
+  quotation       Quotation? @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  categoryName    String
+  machineName     String
+  model           String?
+  quantity        Float
+  quotedAmount    Float?
+  requirements    String?
+  machineNotes    String?
+  additionalDetails String?
+  attachments     String?
+  quotationNumber String?
+  estimateDate    DateTime?
+  createdAt       DateTime @default(now())
+
+  @@index([assignmentId, quotationId])
+  @@index([clientMachineId])
+  @@index([quotationItemId])
+}
+
+model ClientAssignmentTask {
+  id             Int      @id @default(autoincrement())
+  assignmentId   Int
+  assignment     ClientAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  taskType       String
+  description    String
+  createdAt      DateTime @default(now())
+
+  @@index([assignmentId, taskType])
+}
+
+model ClientAssignmentExternalEstimate {
+  id                 Int      @id @default(autoincrement())
+  assignmentId       Int
+  assignment         ClientAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  externalEstimateId Int?
+  externalEstimate   ExternalEstimate? @relation(fields: [externalEstimateId], references: [id], onDelete: SetNull)
+  originalName       String
+  estimateNumber     String?
+  estimateDate       DateTime?
+  notes              String?
+  createdAt          DateTime @default(now())
+
+  @@index([assignmentId])
+  @@index([externalEstimateId])
+}
+
+model ClientAssignmentUpdate {
+  id                Int      @id @default(autoincrement())
+  assignmentId      Int
+  assignment        ClientAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  employeeId        Int?
+  employee          User?    @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  statusAfter       String
+  whatDone          String?
+  clientResponse    String?
+  paymentUpdate     String?
+  nextAction        String?
+  nextFollowupDate  DateTime?
+  createdAt         DateTime @default(now())
+
+  @@index([assignmentId, createdAt])
+  @@index([employeeId])
+}
+
+model ClientAssignmentEvent {
+  id          Int      @id @default(autoincrement())
+  assignmentId Int
+  assignment  ClientAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  actorId     Int?
+  actor       User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorName   String
+  actorRole   String
+  eventType   String
+  details     String?
+  createdAt   DateTime @default(now())
+
+  @@index([assignmentId, createdAt])
 }
 
 // =====================================================
@@ -476,6 +697,7 @@ model QuotationItem {
 
   quotationId Int
   quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  assignments   ClientAssignmentMachine[]
 
   // ===================================================
   // PRODUCT RELATION

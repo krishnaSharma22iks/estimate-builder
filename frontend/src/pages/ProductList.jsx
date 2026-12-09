@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ProductList.css";
 import { apiFetch as fetch, API_BASE_URL } from "../services/api";
@@ -6,8 +6,67 @@ import { useAuth } from "../contexts/useAuth";
 import { filterProducts } from "../utils/productFilters.js";
 
 const PRODUCT_API = `${API_BASE_URL}/products`;
+const PRODUCT_LIST_API = `${PRODUCT_API}/list`;
 const CATEGORY_API = `${API_BASE_URL}/categories`;
 const ATTACH_PRODUCT_CATEGORY_API = `${API_BASE_URL}/attach-product-categories`;
+
+function ProductListImage({ productId, alt }) {
+  const imageContainer = useRef(null);
+  const [machineImage, setMachineImage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    let requested = false;
+    let observer;
+
+    const loadImage = async () => {
+      if (requested) return;
+      requested = true;
+
+      try {
+        const response = await fetch(`${PRODUCT_API}/${productId}/image`);
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.message || "Failed to fetch product image");
+        }
+        if (active) setMachineImage(data.machineImage || "");
+      } catch (error) {
+        console.error("Fetch product image error:", error);
+      }
+    };
+
+    const node = imageContainer.current;
+    if (node && "IntersectionObserver" in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            observer.disconnect();
+            loadImage();
+          }
+        },
+        { rootMargin: "150px" }
+      );
+      observer.observe(node);
+    } else {
+      loadImage();
+    }
+
+    return () => {
+      active = false;
+      observer?.disconnect();
+    };
+  }, [productId]);
+
+  return machineImage ? (
+    <div className="table-product-image">
+      <img src={machineImage} alt={alt} />
+    </div>
+  ) : (
+    <div ref={imageContainer} className="table-no-image">
+      —
+    </div>
+  );
+}
 
 const getCategoryName = (product, categories = []) => {
   if (product.category?.name) {
@@ -49,7 +108,7 @@ function ProductList({
       setLoading(true);
       setError("");
 
-      const response = await fetch(PRODUCT_API);
+      const response = await fetch(PRODUCT_LIST_API);
       const data = await response.json();
 
       if (!response.ok) {
@@ -139,33 +198,57 @@ function ProductList({
   // EDIT PRODUCT
   // --------------------------------------------------
 
-  const handleEdit = (product) => {
-    if (!product) return;
-
-    navigate("/products", {
-      state: {
-        editProduct: product,
-        productType: "MAIN",
-      },
-    });
+  const fetchProductDetails = async (id) => {
+    const response = await fetch(`${PRODUCT_API}/${id}`);
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data?.message || "Failed to fetch product details");
+    }
+    return data;
   };
 
-  const handleDuplicate = (product) => {
+  const handleEdit = async (product) => {
     if (!product) return;
 
-    if (isAttachProductList) {
-      navigate(`/attach-products/${product.id}/duplicate`, {
-        state: { duplicateProduct: product },
-      });
-      return;
+    try {
+      const fullProduct = await fetchProductDetails(product.id);
+      if (isAttachProductList) {
+        onEditAttachProduct(fullProduct);
+      } else {
+        navigate("/products", {
+          state: {
+            editProduct: fullProduct,
+            productType: "MAIN",
+          },
+        });
+      }
+    } catch (error) {
+      console.error("Fetch product details error:", error);
+      setError(error.message || "Failed to fetch product details.");
     }
+  };
 
-    navigate("/products", {
-      state: {
-        duplicateProduct: product,
-        productType: "MAIN",
-      },
-    });
+  const handleDuplicate = async (product) => {
+    if (!product) return;
+
+    try {
+      const fullProduct = await fetchProductDetails(product.id);
+      if (isAttachProductList) {
+        navigate(`/attach-products/${product.id}/duplicate`, {
+          state: { duplicateProduct: fullProduct },
+        });
+      } else {
+        navigate("/products", {
+          state: {
+            duplicateProduct: fullProduct,
+            productType: "MAIN",
+          },
+        });
+      }
+    } catch (error) {
+      console.error("Fetch product details error:", error);
+      setError(error.message || "Failed to fetch product details.");
+    }
   };
 
   // --------------------------------------------------
@@ -489,23 +572,10 @@ function ProductList({
                       {/* IMAGE */}
 
                       <td>
-                        {product.machineImage ? (
-                          <div className="table-product-image">
-                            <img
-                              src={
-                                product.machineImage
-                              }
-                              alt={
-                                product.name ||
-                                "Product"
-                              }
-                            />
-                          </div>
-                        ) : (
-                          <div className="table-no-image">
-                            —
-                          </div>
-                        )}
+                        <ProductListImage
+                          productId={product.id}
+                          alt={product.name || "Product"}
+                        />
                       </td>
 
                       {/* PRODUCT */}
@@ -515,7 +585,7 @@ function ProductList({
                           <button
                             type="button"
                             className="table-product-name attach-product-name-button"
-                            onClick={() => onEditAttachProduct(product)}
+                            onClick={() => handleEdit(product)}
                           >
                             {product.name || "Unnamed Product"}
                           </button>
@@ -558,13 +628,11 @@ function ProductList({
 
                       <td>
                         <span className="included-count">
-                          {Array.isArray(
-                            product.includedItems
-                          )
-                            ? product
-                                .includedItems
-                                .length
-                            : 0}
+                          {Number.isInteger(product.includedItemCount)
+                            ? product.includedItemCount
+                            : Array.isArray(product.includedItems)
+                              ? product.includedItems.length
+                              : 0}
                         </span>
                       </td>
 
@@ -587,9 +655,7 @@ function ProductList({
                             type="button"
                             className="edit-product-btn"
                             onClick={() =>
-                              isAttachProductList
-                                ? onEditAttachProduct(product)
-                                : handleEdit(product)
+                              handleEdit(product)
                             }
                           >
                             Edit

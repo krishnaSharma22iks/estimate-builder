@@ -1,14 +1,24 @@
 import { useEffect, useState } from "react";
 import { apiFetch as fetch, API_BASE_URL } from "../services/api";
+import { useAuth } from "../contexts/useAuth";
+import {
+  readMimiEnabledPreference,
+  writeMimiEnabledPreference,
+} from "../utils/mimiPreference.js";
 
 const API_URL = `${API_BASE_URL}/company-settings`;
 
 function Settings() {
+  const { user } = useAuth();
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [message, setMessage] = useState("");
+  const [mimiEnabled, setMimiEnabled] = useState(() =>
+    readMimiEnabledPreference(user?.id)
+  );
+  const [mimiPreferenceError, setMimiPreferenceError] = useState("");
 
   // ========================================
   // FORM STATE
@@ -96,6 +106,22 @@ function Settings() {
   useEffect(() => {
     fetchSettings();
   }, []);
+
+  useEffect(() => {
+    setMimiEnabled(readMimiEnabledPreference(user?.id));
+  }, [user?.id]);
+
+  const handleMimiPreferenceChange = (event) => {
+    const enabled = event.target.checked;
+    try {
+      writeMimiEnabledPreference(user?.id, enabled);
+      setMimiEnabled(enabled);
+      setMimiPreferenceError("");
+    } catch (error) {
+      console.error("Save Mimi preference failed:", error);
+      setMimiPreferenceError("Unable to save the Mimi AI preference in this browser.");
+    }
+  };
 
   // ========================================
   // INPUT CHANGE
@@ -249,6 +275,28 @@ function Settings() {
           {message}
         </div>
       )}
+
+      <section style={styles.mimiSettingsCard} aria-labelledby="mimi-settings-title">
+        <div>
+          <h2 id="mimi-settings-title" style={styles.cardTitle}>Mimi AI</h2>
+          <p style={styles.cardDescription}>
+            Show the floating Mimi assistant for your account in this browser.
+          </p>
+          {mimiPreferenceError && (
+            <p role="alert" style={styles.mimiPreferenceError}>{mimiPreferenceError}</p>
+          )}
+        </div>
+        <label style={styles.mimiSettingControl}>
+          <input
+            type="checkbox"
+            checked={mimiEnabled}
+            onChange={handleMimiPreferenceChange}
+            aria-label="Enable Mimi AI"
+            style={styles.mimiCheckbox}
+          />
+          <span>{mimiEnabled ? "Enabled" : "Disabled"}</span>
+        </label>
+      </section>
 
       {/* ==================================
           TABS
@@ -827,6 +875,46 @@ const styles = {
     fontWeight: 600,
   },
 
+  mimiSettingsCard: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: "20px",
+    maxWidth: "1050px",
+    marginBottom: "20px",
+    padding: "20px 24px",
+    border: "1px solid #2b323b",
+    borderRadius: "16px",
+    background: "#14181e",
+    boxShadow: "0 10px 28px rgba(0,0,0,0.18)",
+  },
+
+  mimiSettingControl: {
+    display: "flex",
+    flex: "0 0 auto",
+    alignItems: "center",
+    gap: "9px",
+    color: "#374151",
+    fontSize: "13px",
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+
+  mimiCheckbox: {
+    width: "18px",
+    height: "18px",
+    margin: 0,
+    accentColor: "#b91c1c",
+    cursor: "pointer",
+  },
+
+  mimiPreferenceError: {
+    margin: "8px 0 0",
+    color: "#b42318",
+    fontSize: "12px",
+  },
+
   tabsWrapper: {
     display: "flex",
     gap: "10px",
@@ -877,13 +965,12 @@ const styles = {
   },
 
   card: {
-    background: "#ffffff",
-    border: "1px solid #e5e7eb",
+    background: "#14181e",
+    border: "1px solid #2b323b",
     borderRadius: "18px",
     padding: "24px",
     boxSizing: "border-box",
-    boxShadow:
-      "0 5px 20px rgba(0,0,0,0.03)",
+    boxShadow: "0 10px 28px rgba(0,0,0,0.18)",
   },
 
   cardHeader: {
@@ -898,7 +985,7 @@ const styles = {
 
   cardDescription: {
     margin: "6px 0 0",
-    color: "#6b7280",
+    color: "#aeb7c2",
     fontSize: "13px",
     lineHeight: 1.5,
   },
@@ -976,7 +1063,7 @@ const styles = {
   label: {
     fontSize: "12px",
     fontWeight: 700,
-    color: "#374151",
+    color: "#c2cad3",
   },
 
   input: {

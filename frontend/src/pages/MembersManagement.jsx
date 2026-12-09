@@ -115,21 +115,23 @@ export default function MembersManagement() {
   const [editVisitReportPendingFiles, setEditVisitReportPendingFiles] = useState([]);
   const [deleteVisitReportItem, setDeleteVisitReportItem] = useState(null);
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (signal) => {
     try {
       setLoading(true);
       setError("");
-      const response = await api.get("/auth/users");
+      const response = await api.get("/auth/users", { signal });
       setUsers(response.data?.users || []);
     } catch (err) {
-      console.error("Fetch users error:", err);
-      setError(err.response?.data?.message || "Failed to load user accounts.");
+      if (!signal?.aborted) {
+        console.error("Fetch users error:", err);
+        setError(err.response?.data?.message || "Failed to load user accounts.");
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   };
 
-  const fetchGlobalActivities = useCallback(async () => {
+  const fetchGlobalActivities = useCallback(async (signal) => {
     try {
       setGlobalActivities((prev) => ({ ...prev, loading: true }));
       const params = new URLSearchParams();
@@ -141,11 +143,12 @@ export default function MembersManagement() {
       const qs = params.toString() ? `?${params.toString()}` : "";
 
       const [attRes, dailyRes, visitRes] = await Promise.all([
-        api.get(`/members/attendance/all${qs}`),
-        api.get(`/members/reports/daily/all${qs}`),
-        api.get(`/members/reports/visit/all${qs}`),
+        api.get(`/members/attendance/all${qs}`, { signal }),
+        api.get(`/members/reports/daily/all${qs}`, { signal }),
+        api.get(`/members/reports/visit/all${qs}`, { signal }),
       ]);
 
+      if (signal?.aborted) return;
       setGlobalActivities({
         loading: false,
         attendances: attRes.data?.attendances || [],
@@ -153,19 +156,24 @@ export default function MembersManagement() {
         visitReports: visitRes.data?.reports || [],
       });
     } catch (err) {
-      console.error("Fetch global activities error:", err);
-      setGlobalActivities((prev) => ({ ...prev, loading: false }));
+      if (!signal?.aborted) {
+        console.error("Fetch global activities error:", err);
+        setGlobalActivities((prev) => ({ ...prev, loading: false }));
+      }
     }
   }, [reportsFilter]);
 
   useEffect(() => {
-    fetchUsers();
+    const controller = new AbortController();
+    fetchUsers(controller.signal);
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    if (activeTab === "reports") {
-      fetchGlobalActivities();
-    }
+    if (activeTab !== "reports") return undefined;
+    const controller = new AbortController();
+    fetchGlobalActivities(controller.signal);
+    return () => controller.abort();
   }, [activeTab, fetchGlobalActivities]);
 
   // Filtered lists

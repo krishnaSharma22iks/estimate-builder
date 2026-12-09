@@ -4,6 +4,8 @@ import { requireSuperAdmin } from "../middleware/auth.js";
 
 import {
   getProducts,
+  getProductList,
+  getProductImage,
   getProductById,
   createProduct,
   updateProduct,
@@ -45,6 +47,16 @@ const upload = multer({
 router.get(
   "/",
   getProducts
+);
+
+router.get(
+  "/list",
+  getProductList
+);
+
+router.get(
+  "/:id/image",
+  getProductImage
 );
 
 // GET SINGLE PRODUCT

@@ -292,6 +292,9 @@ function EditQuotation() {
   const [quotationNumber, setQuotationNumber] =
     useState("");
 
+  const [quotationHeading, setQuotationHeading] =
+    useState("ESTIMATE");
+
   const [quotationDate, setQuotationDate] =
     useState("");
 
@@ -326,6 +329,9 @@ function EditQuotation() {
 
   const [products, setProducts] =
     useState([]);
+
+  const [productDetails, setProductDetails] =
+    useState({});
 
   const [productsLoading, setProductsLoading] =
     useState(true);
@@ -403,7 +409,7 @@ function EditQuotation() {
         setProductsError("");
 
         const response = await fetch(
-          `${API_BASE}/products`
+          `${API_BASE}/products/list`
         );
 
         const data =
@@ -487,11 +493,41 @@ function EditQuotation() {
   const findProduct = (
     productId
   ) => {
+    const cachedProduct = productDetails[String(productId)];
+    if (cachedProduct) return cachedProduct;
+
     return products.find(
       (product) =>
         String(product.id) ===
         String(productId)
     );
+  };
+
+  const fetchProductDetails = async (productId) => {
+    const cachedProduct = productDetails[String(productId)];
+    if (cachedProduct) return cachedProduct;
+
+    const response = await fetch(
+      `${API_BASE}/products/${productId}`
+    );
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Failed to fetch product details"
+      );
+    }
+
+    const product = data.product || data;
+    if (Number(product?.id) !== Number(productId)) {
+      throw new Error("Product details were not returned");
+    }
+
+    setProductDetails((current) => ({
+      ...current,
+      [String(productId)]: product,
+    }));
+    return product;
   };
 
   // ===================================================
@@ -561,6 +597,11 @@ function EditQuotation() {
         setQuotationNumber(
           data.quotationNumber ||
             ""
+        );
+
+        setQuotationHeading(
+          data.quotationHeading ||
+            "ESTIMATE"
         );
 
         setQuotationDate(
@@ -958,130 +999,145 @@ function EditQuotation() {
   // PRODUCT CHANGE
   // ===================================================
 
-  const handleProductChange = (
+  const handleProductChange = async (
     itemId,
     productId
   ) => {
-    const selectedProduct =
-      findProduct(productId);
+    if (!productId) return;
 
-    if (!selectedProduct) {
-      return;
-    }
+    try {
+      const selectedProduct =
+        await fetchProductDetails(productId);
 
-    const specifications =
-      getProductSpecifications(
-        selectedProduct
-      );
+      if (!selectedProduct) return;
 
-    const includedItems =
-      getProductIncludedItems(
-        selectedProduct
-      );
+      const specifications =
+        getProductSpecifications(
+          selectedProduct
+        );
 
-    const attachments = Array.isArray(selectedProduct.attachments)
-      ? selectedProduct.attachments
-          .map((relation, index) =>
-            relation.attachProduct
-              ? createQuotationAttachmentSnapshot(
-                  relation.attachProduct,
-                  relation,
-                  index
-                )
-              : null
-          )
-          .filter(Boolean)
-      : [];
+      const includedItems =
+        getProductIncludedItems(
+          selectedProduct
+        );
 
-    const description =
-      generateDescription(
-        selectedProduct,
-        specifications,
-        includedItems
-      );
+      const attachments = Array.isArray(selectedProduct.attachments)
+        ? selectedProduct.attachments
+            .map((relation, index) =>
+              relation.attachProduct
+                ? createQuotationAttachmentSnapshot(
+                    relation.attachProduct,
+                    relation,
+                    index
+                  )
+                : null
+            )
+            .filter(Boolean)
+        : [];
 
-    setItems(
-      (currentItems) =>
-        currentItems.map(
-          (item) => {
-            if (
-              item.id !== itemId
-            ) {
-              return item;
+      const description =
+        generateDescription(
+          selectedProduct,
+          specifications,
+          includedItems
+        );
+
+      setItems(
+        (currentItems) =>
+          currentItems.map(
+            (item) => {
+              if (
+                item.id !== itemId
+              ) {
+                return item;
+              }
+
+              return {
+                ...item,
+
+                category:
+                  getCategoryName(
+                    selectedProduct
+                  ),
+
+                product:
+                  selectedProduct.name ||
+                  "",
+
+                productId:
+                  selectedProduct.id,
+
+                model:
+                  selectedProduct.model ||
+                  selectedProduct.name ||
+                  "",
+
+                machineImage:
+                  selectedProduct.machineImage ||
+                  "",
+
+                description,
+
+                quantity:
+                  item.quantity || 1,
+
+                unitPrice:
+                  selectedProduct.price ??
+                  "",
+
+                specifications,
+
+                includedItems,
+
+                attachments,
+
+                customizeOpen:
+                  false,
+
+                descriptionManuallyEdited:
+                  false,
+              };
             }
-
-            return {
-              ...item,
-
-              category:
-                getCategoryName(
-                  selectedProduct
-                ),
-
-              product:
-                selectedProduct.name ||
-                "",
-
-              productId:
-                selectedProduct.id,
-
-              model:
-                selectedProduct.model ||
-                selectedProduct.name ||
-                "",
-
-              machineImage:
-                selectedProduct.machineImage ||
-                "",
-
-              description,
-
-              quantity:
-                item.quantity || 1,
-
-              unitPrice:
-                selectedProduct.price ??
-                "",
-
-              specifications,
-
-              includedItems,
-
-              attachments,
-
-              customizeOpen:
-                false,
-
-              descriptionManuallyEdited:
-                false,
-            };
-          }
-        )
-    );
+          )
+      );
+    } catch (error) {
+      console.error("Product details fetch error:", error);
+      setProductsError("Unable to load selected product details.");
+    }
   };
 
-  const attachProductToQuotationItem = (itemId, product) => {
-    setItems((currentItems) =>
-      currentItems.map((item) => {
-        if (item.id !== itemId) return item;
-        const attachments = item.attachments || [];
-        if (
-          attachments.some(
-            (attachment) =>
-              Number(attachment.sourceProductId) === Number(product.id)
-          )
-        ) {
-          return item;
-        }
-        return {
-          ...item,
-          attachments: [
-            ...attachments,
-            createQuotationAttachmentSnapshot(product, {}, attachments.length),
-          ],
-        };
-      })
-    );
+  const attachProductToQuotationItem = async (itemId, product) => {
+    try {
+      const fullProduct = await fetchProductDetails(product.id);
+      setItems((currentItems) =>
+        currentItems.map((item) => {
+          if (item.id !== itemId) return item;
+          const attachments = item.attachments || [];
+          if (
+            attachments.some(
+              (attachment) =>
+                Number(attachment.sourceProductId) === Number(fullProduct.id)
+            )
+          ) {
+            return item;
+          }
+          return {
+            ...item,
+            attachments: [
+              ...attachments,
+              createQuotationAttachmentSnapshot(
+                fullProduct,
+                {},
+                attachments.length
+              ),
+            ],
+          };
+        })
+      );
+    } catch (error) {
+      console.error("Attach product details fetch error:", error);
+      setProductsError("Unable to load selected attachment details.");
+    }
   };
 
   // ===================================================
@@ -1336,69 +1392,43 @@ function EditQuotation() {
   // RESET PRODUCT DETAILS
   // ===================================================
 
-  const resetProductDetails = (
-    itemId
-  ) => {
-    setItems(
-      (currentItems) =>
-        currentItems.map(
-          (item) => {
-            if (
-              item.id !== itemId
-            ) {
-              return item;
-            }
+  const resetProductDetails = async (itemId) => {
+    const item = items.find((quotationItem) => quotationItem.id === itemId);
+    if (!item?.productId) return;
 
-            const product =
-              findProduct(
-                item.productId
-              );
+    try {
+      const product = await fetchProductDetails(item.productId);
+      const specifications = getProductSpecifications(product);
+      const includedItems = getProductIncludedItems(product);
 
-            if (!product) {
-              return item;
-            }
+      setItems((currentItems) =>
+        currentItems.map((currentItem) => {
+          if (currentItem.id !== itemId) return currentItem;
 
-            const specifications =
-              getProductSpecifications(
-                product
-              );
-
-            const includedItems =
-              getProductIncludedItems(
-                product
-              );
-
-            return {
-              ...item,
-
+          return {
+            ...currentItem,
+            specifications,
+            includedItems,
+            machineImage:
+              currentItem.machineImage || product.machineImage || "",
+            model:
+              product.model ||
+              currentItem.model ||
+              product.name ||
+              "",
+            description: generateDescription(
+              product,
               specifications,
-
-              includedItems,
-
-              machineImage:
-                item.machineImage ||
-                product.machineImage ||
-                "",
-
-              model:
-                product.model ||
-                item.model ||
-                product.name ||
-                "",
-
-              description:
-                generateDescription(
-                  product,
-                  specifications,
-                  includedItems
-                ),
-
-              descriptionManuallyEdited:
-                false,
-            };
-          }
-        )
-    );
+              includedItems
+            ),
+            descriptionManuallyEdited: false,
+          };
+        })
+      );
+    } catch (error) {
+      console.error("Product details fetch error:", error);
+      setProductsError("Unable to load selected product details.");
+    }
   };
 
   const updateTechnicalBlock = (itemId, blockIndex, updater) => {
@@ -1695,44 +1725,31 @@ function EditQuotation() {
   // RESET DESCRIPTION
   // ===================================================
 
-  const resetDescription = (
-    itemId
-  ) => {
-    setItems(
-      (currentItems) =>
-        currentItems.map(
-          (item) => {
-            if (
-              item.id !== itemId
-            ) {
-              return item;
-            }
+  const resetDescription = async (itemId) => {
+    const item = items.find((quotationItem) => quotationItem.id === itemId);
+    if (!item?.productId) return;
 
-            const product =
-              findProduct(
-                item.productId
-              );
-
-            if (!product) {
-              return item;
-            }
-
-            return {
-              ...item,
-
-              description:
-                generateDescription(
+    try {
+      const product = await fetchProductDetails(item.productId);
+      setItems((currentItems) =>
+        currentItems.map((currentItem) =>
+          currentItem.id === itemId
+            ? {
+                ...currentItem,
+                description: generateDescription(
                   product,
-                  item.specifications,
-                  item.includedItems
+                  currentItem.specifications,
+                  currentItem.includedItems
                 ),
-
-              descriptionManuallyEdited:
-                false,
-            };
-          }
+                descriptionManuallyEdited: false,
+              }
+            : currentItem
         )
-    );
+      );
+    } catch (error) {
+      console.error("Product details fetch error:", error);
+      setProductsError("Unable to load selected product details.");
+    }
   };
 
   // ===================================================
@@ -2195,6 +2212,10 @@ function EditQuotation() {
         // ---------------------------------------------
 
         const quotationData = {
+          quotationHeading:
+            quotationHeading.trim() ||
+            "ESTIMATE",
+
           date:
             quotationDate,
 
@@ -2476,6 +2497,23 @@ function EditQuotation() {
                 quotationNumber
               }
               readOnly
+            />
+          </div>
+
+          <div className="form-group">
+            <label>
+              Quotation Heading
+            </label>
+
+            <input
+              type="text"
+              maxLength={60}
+              value={quotationHeading}
+              onChange={(e) =>
+                setQuotationHeading(
+                  e.target.value
+                )
+              }
             />
           </div>
 

@@ -3,6 +3,7 @@ import express from "express";
 import {
   createQuotation,
   getQuotations,
+  getDashboardSummary,
   getQuotationById,
   updateQuotation,
   refreshQuotationItemFromMaster,
@@ -21,6 +22,11 @@ const router = express.Router();
 router.get(
   "/",
   getQuotations
+);
+
+router.get(
+  "/dashboard-summary",
+  getDashboardSummary
 );
 
 // ========================================

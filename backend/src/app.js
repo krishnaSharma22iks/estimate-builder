@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 
 import customerRoutes from "./routes/customerRoutes.js";
+import clientRoutes from "./routes/clientRoutes.js";
+import clientAssignmentRoutes from "./routes/clientAssignmentRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import quotationRoutes from "./routes/quotationRoutes.js";
 import companySettingsRoutes from "./routes/companySettingsRoutes.js";
@@ -43,6 +45,10 @@ app.use("/api/auth", authRoutes);
 app.use("/api/mimi", authenticate, requireSuperAdmin, mimiRoutes);
 
 app.use("/api/customers", authenticate, requireEstimatorOrAdmin, customerRoutes);
+
+app.use("/api/clients", authenticate, requireEstimatorOrAdmin, clientRoutes);
+
+app.use("/api/assignments", authenticate, clientAssignmentRoutes);
 
 app.use("/api/products", authenticate, requireEstimatorOrAdmin, productRoutes);
 

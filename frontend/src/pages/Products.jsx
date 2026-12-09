@@ -11,6 +11,7 @@ import { apiFetch as fetch, API_BASE_URL } from "../services/api";
 import AttachProductSelector from "../components/AttachProductSelector.jsx";
 
 const PRODUCT_API = `${API_BASE_URL}/products`;
+const PRODUCT_LIST_API = `${PRODUCT_API}/list`;
 const CATEGORY_API = `${API_BASE_URL}/categories`;
 const ATTACH_PRODUCT_CATEGORY_API = `${API_BASE_URL}/attach-product-categories`;
 
@@ -472,7 +473,7 @@ function Product({ productType = "MAIN" }) {
     try {
       setLoading(true);
 
-      const response = await fetch(PRODUCT_API);
+      const response = await fetch(PRODUCT_LIST_API);
       const data = await response.json();
 
       if (!response.ok) {

@@ -435,6 +435,91 @@ export const getProducts = async (req, res) => {
   }
 };
 
+export const getProductList = async (req, res) => {
+  try {
+    const products = await prisma.product.findMany({
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        unit: true,
+        price: true,
+        priceEntered: true,
+        productType: true,
+        categoryId: true,
+        attachProductCategoryId: true,
+        model: true,
+        category: {
+          select: { id: true, name: true },
+        },
+        attachProductCategory: {
+          select: { id: true, name: true },
+        },
+        _count: {
+          select: { includedItems: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return res.status(200).json(
+      products.map((product) => {
+        const isAttachProduct = product.productType === "ATTACH";
+        return {
+          id: product.id,
+          name: product.name,
+          description: product.description,
+          unit: product.unit,
+          price: product.price,
+          priceEntered: product.priceEntered,
+          productType: product.productType,
+          categoryId: isAttachProduct
+            ? product.attachProductCategoryId
+            : product.categoryId,
+          attachProductCategoryId: product.attachProductCategoryId,
+          model: product.model,
+          category: isAttachProduct
+            ? product.attachProductCategory
+            : product.category,
+          includedItemCount: product._count.includedItems,
+        };
+      })
+    );
+  } catch (error) {
+    console.error("Get product list error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch products",
+    });
+  }
+};
+
+export const getProductImage = async (req, res) => {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isInteger(productId) || productId <= 0) {
+      return res.status(400).json({ message: "Invalid product ID" });
+    }
+
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: { machineImage: true },
+    });
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    return res.status(200).json({ machineImage: product.machineImage });
+  } catch (error) {
+    console.error("Get product image error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch product image",
+    });
+  }
+};
+
 // =====================================================
 // GET SINGLE PRODUCT
 // =====================================================

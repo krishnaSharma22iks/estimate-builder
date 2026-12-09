@@ -1385,6 +1385,11 @@ function CreateQuotation() {
   );
 
   const [
+    quotationHeading,
+    setQuotationHeading,
+  ] = useState("ESTIMATE");
+
+  const [
     quotationDate,
     setQuotationDate,
   ] = useState(
@@ -3864,6 +3869,10 @@ function CreateQuotation() {
         // ---------------------------------------------
 
         const payload = {
+          quotationHeading:
+            quotationHeading.trim() ||
+            "ESTIMATE",
+
           date:
             quotationDate,
 
@@ -5308,6 +5317,23 @@ function CreateQuotation() {
                 quotationNumber
               }
               readOnly
+            />
+          </div>
+
+          <div className="form-group">
+            <label>
+            Quotation Heading
+            </label>
+
+            <input
+            type="text"
+            maxLength={60}
+            value={quotationHeading}
+            onChange={(e) =>
+              setQuotationHeading(
+                e.target.value
+              )
+            }
             />
           </div>
 

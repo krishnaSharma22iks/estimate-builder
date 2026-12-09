@@ -1064,11 +1064,6 @@
     font-size: 11px;
   }
 
-  #root .mimi-assistant {
-    right: 12px;
-    bottom: 12px;
-  }
-
   #root .members-page .members-card[style*="padding: 24px"] {
     padding: 16px !important;
   }

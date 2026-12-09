@@ -7,7 +7,9 @@ import "./Dashboard.css";
 export default function Dashboard({ backendMessage }) {
   const { user } = useAuth();
   const [quotations, setQuotations] = useState([]);
-  const [products, setProducts] = useState([]);
+  const [totalQuotations, setTotalQuotations] = useState(0);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [totalValue, setTotalValue] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // ========================================
@@ -15,53 +17,30 @@ export default function Dashboard({ backendMessage }) {
   // ========================================
 
   useEffect(() => {
+    const controller = new AbortController();
     const loadDashboard = async () => {
       try {
-        const [quotationResponse, productResponse] = await Promise.all([
-          api.get("/quotations"),
-          api.get("/products"),
-        ]);
-
-        setQuotations(
-          quotationResponse.data?.quotations ||
-          quotationResponse.data ||
-          []
-        );
-
-        setProducts(
-          productResponse.data?.products ||
-          productResponse.data ||
-          []
-        );
+        const { data } = await api.get("/quotations/dashboard-summary", {
+          signal: controller.signal,
+        });
+        setQuotations(data.recentQuotations || []);
+        setTotalQuotations(data.totalQuotations || 0);
+        setTotalProducts(data.totalProducts || 0);
+        setTotalValue(data.totalValue || 0);
       } catch (error) {
-        console.error("Dashboard data loading failed:", error);
+        if (!controller.signal.aborted) {
+          console.error("Dashboard data loading failed:", error);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     loadDashboard();
+    return () => controller.abort();
   }, []);
 
-  // ========================================
-  // CALCULATIONS
-  // ========================================
-
-  const totalQuotations = quotations.length;
-  const totalProducts = products.length;
-
-  const totalValue = quotations.reduce(
-    (total, quotation) => total + Number(quotation.grandTotal || 0),
-    0
-  );
-
-  const recentQuotations = [...quotations]
-    .sort(
-      (a, b) =>
-        new Date(b.createdAt || b.date) -
-        new Date(a.createdAt || a.date)
-    )
-    .slice(0, 5);
+  const recentQuotations = quotations;
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat("en-IN", {

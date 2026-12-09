@@ -6,6 +6,26 @@ const DEFAULT_TIME_OF_SHIPMENT =
   "45 Days After Receipt of Your Firm Order with Advance Payment";
 const DEFAULT_TERMS_OF_PAYMENT =
   "100% Advance Payment with All Applicable Taxes Before Dispatch.";
+const DEFAULT_QUOTATION_HEADING = "ESTIMATE";
+const MAX_QUOTATION_HEADING_LENGTH = 60;
+
+const validateQuotationHeading = (value) => {
+  if (value === undefined || value === null) {
+    return { value: DEFAULT_QUOTATION_HEADING };
+  }
+  if (typeof value !== "string") {
+    return { error: "Quotation heading must be text" };
+  }
+
+  const heading = value.trim() || DEFAULT_QUOTATION_HEADING;
+  if (heading.length > MAX_QUOTATION_HEADING_LENGTH) {
+    return {
+      error: `Quotation heading must be ${MAX_QUOTATION_HEADING_LENGTH} characters or fewer`,
+    };
+  }
+
+  return { value: heading };
+};
 
 // =====================================================
 // HELPERS
@@ -466,6 +486,8 @@ const formatQuotation = (quotation) => {
 
   return {
     ...publicQuotation,
+    quotationHeading:
+      publicQuotation.quotationHeading || DEFAULT_QUOTATION_HEADING,
 
     items: Array.isArray(quotation.items)
       ? quotation.items.map((item) => ({
@@ -524,7 +546,13 @@ const quotationInclude = {
 
   items: {
     include: {
-      product: true,
+      product: {
+        select: {
+          id: true,
+          name: true,
+          description: true,
+        },
+      },
 
       technicalContentBlocks: {
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
@@ -542,6 +570,49 @@ const quotationInclude = {
   },
 };
 
+const addProductImageFallback = async (quotation) => {
+  if (!quotation || !Array.isArray(quotation.items)) return quotation;
+
+  const productIdsNeedingImages = [
+    ...new Set(
+      quotation.items
+        .filter((item) => !item.machineImage && item.productId)
+        .map((item) => item.productId)
+    ),
+  ];
+  if (!productIdsNeedingImages.length) return quotation;
+
+  const products = await prisma.product.findMany({
+    where: { id: { in: productIdsNeedingImages } },
+    select: { id: true, machineImage: true },
+  });
+  const productImages = new Map(
+    products.map((product) => [product.id, product.machineImage])
+  );
+
+  return {
+    ...quotation,
+    items: quotation.items.map((item) => {
+      if (item.machineImage || !item.product) return item;
+      return {
+        ...item,
+        product: {
+          ...item.product,
+          machineImage: productImages.get(item.productId) || null,
+        },
+      };
+    }),
+  };
+};
+
+const loadQuotationForResponse = async (id) => {
+  const quotation = await prisma.quotation.findUnique({
+    where: { id },
+    include: quotationInclude,
+  });
+  return addProductImageFallback(quotation);
+};
+
 // =====================================================
 // CREATE QUOTATION
 // =====================================================
@@ -551,6 +622,7 @@ export const createQuotation = async (req, res) => {
     const {
       date,
       validUntil,
+      quotationHeading: requestedQuotationHeading,
       customerName,
       company,
       phone,
@@ -583,6 +655,13 @@ export const createQuotation = async (req, res) => {
         message: "Quotation date is required",
       });
 
+    const headingResult = validateQuotationHeading(
+      requestedQuotationHeading
+    );
+    if (headingResult.error) {
+      return res.status(400).json({ message: headingResult.error });
+    }
+
     if (!Array.isArray(items) || !items.length)
       return res.status(400).json({
         message: "At least one item is required",
@@ -610,7 +689,7 @@ export const createQuotation = async (req, res) => {
       getPricedAttachmentRows(quotationItems)
     );
 
-    const quotation = await prisma.$transaction(async (tx) => {
+    const createdQuotation = await prisma.$transaction(async (tx) => {
       let customer = null;
 
       if (email?.trim()) {
@@ -646,10 +725,12 @@ export const createQuotation = async (req, res) => {
       return tx.quotation.create({
         data: {
           quotationNumber,
+          quotationHeading: headingResult.value,
           date: new Date(date),
           validUntil: validUntil ? new Date(validUntil) : null,
           customerId: customer.id,
           createdByUserId: req.user.id,
+          statusUpdatedByUserId: req.user.id,
 
           subtotal: Number(subtotal || 0),
           discount: Number(discount || 0),
@@ -684,10 +765,15 @@ export const createQuotation = async (req, res) => {
               }
             : undefined,
         },
-
-        include: quotationInclude,
       });
-    });
+    }, { timeout: 15000 });
+
+    const quotation = await loadQuotationForResponse(
+      createdQuotation.id
+    );
+    if (!quotation) {
+      throw new Error("Created quotation could not be loaded");
+    }
 
     return res.status(201).json({
       message: "Quotation created successfully",
@@ -715,19 +801,91 @@ export const getQuotations = async (req, res) => {
           ? undefined
           : { createdByUserId: req.user.id },
       orderBy: { createdAt: "desc" },
-      include: quotationInclude,
+      select: {
+        id: true,
+        quotationNumber: true,
+        date: true,
+        createdAt: true,
+        createdByUserId: true,
+        grandTotal: true,
+        customer: {
+          select: {
+            name: true,
+            company: true,
+            phone: true,
+          },
+        },
+      },
     });
 
     return res.status(200).json(
-      quotations.map((quotation) =>
-        formatQuotationForUser(quotation, req.user)
-      )
+      quotations.map((quotation) => ({
+        id: quotation.id,
+        quotationNumber: quotation.quotationNumber,
+        date: quotation.date,
+        createdAt: quotation.createdAt,
+        grandTotal: quotation.grandTotal,
+        customer: quotation.customer,
+        canEdit:
+          req.user.role === "SUPER_ADMIN" ||
+          (quotation.createdByUserId === req.user.id &&
+            Date.now() - new Date(quotation.createdAt).getTime() <
+              12 * 60 * 60 * 1000),
+      }))
     );
   } catch (error) {
     console.error("Get quotations error:", error);
 
     return res.status(500).json({
       message: "Failed to fetch quotations",
+      error: error.message,
+    });
+  }
+};
+
+export const getDashboardSummary = async (req, res) => {
+  try {
+    const quotationWhere =
+      req.user.role === "SUPER_ADMIN"
+        ? undefined
+        : { createdByUserId: req.user.id };
+
+    const [quotationAggregate, recentQuotations, totalProducts] =
+      await Promise.all([
+        prisma.quotation.aggregate({
+          where: quotationWhere,
+          _count: { _all: true },
+          _sum: { grandTotal: true },
+        }),
+        prisma.quotation.findMany({
+          where: quotationWhere,
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: {
+            id: true,
+            quotationNumber: true,
+            date: true,
+            createdAt: true,
+            grandTotal: true,
+            customer: {
+              select: { name: true },
+            },
+          },
+        }),
+        prisma.product.count(),
+      ]);
+
+    return res.status(200).json({
+      totalQuotations: quotationAggregate._count._all,
+      totalProducts,
+      totalValue: quotationAggregate._sum.grandTotal || 0,
+      recentQuotations,
+    });
+  } catch (error) {
+    console.error("Dashboard summary error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch dashboard summary",
       error: error.message,
     });
   }
@@ -760,8 +918,11 @@ export const getQuotationById = async (req, res) => {
         message: "Quotation not found",
       });
 
+    const quotationWithImageFallback =
+      await addProductImageFallback(quotation);
+
     return res.status(200).json(
-      formatQuotationForUser(quotation, req.user)
+      formatQuotationForUser(quotationWithImageFallback, req.user)
     );
   } catch (error) {
     console.error("Get quotation by ID error:", error);
@@ -909,6 +1070,7 @@ export const updateQuotation = async (req, res) => {
     const {
       date,
       validUntil,
+      quotationHeading: requestedQuotationHeading,
       customerName,
       company,
       phone,
@@ -987,6 +1149,18 @@ export const updateQuotation = async (req, res) => {
       }
     }
 
+    let resolvedQuotationHeading =
+      existingQuotation.quotationHeading || DEFAULT_QUOTATION_HEADING;
+    if (Object.prototype.hasOwnProperty.call(req.body, "quotationHeading")) {
+      const headingResult = validateQuotationHeading(
+        requestedQuotationHeading
+      );
+      if (headingResult.error) {
+        return res.status(400).json({ message: headingResult.error });
+      }
+      resolvedQuotationHeading = headingResult.value;
+    }
+
     const salespersonProvided = Object.prototype.hasOwnProperty.call(
       req.body,
       "salespersonId"
@@ -1020,7 +1194,7 @@ export const updateQuotation = async (req, res) => {
       getPricedAttachmentRows(quotationItems)
     );
 
-    const quotation = await prisma.$transaction(async (tx) => {
+    const updatedQuotation = await prisma.$transaction(async (tx) => {
       await tx.customer.update({
         where: { id: existingQuotation.customerId },
         data: {
@@ -1047,6 +1221,7 @@ export const updateQuotation = async (req, res) => {
         where: { id },
 
         data: {
+          quotationHeading: resolvedQuotationHeading,
           date: new Date(date),
           validUntil: validUntil ? new Date(validUntil) : null,
 
@@ -1094,10 +1269,15 @@ export const updateQuotation = async (req, res) => {
               }
             : undefined,
         },
-
-        include: quotationInclude,
       });
-    });
+    }, { timeout: 15000 });
+
+    const quotation = await loadQuotationForResponse(
+      updatedQuotation.id
+    );
+    if (!quotation) {
+      throw new Error("Updated quotation could not be loaded");
+    }
 
     return res.status(200).json({
       message: "Quotation updated successfully",

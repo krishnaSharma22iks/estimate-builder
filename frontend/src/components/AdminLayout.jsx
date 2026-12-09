@@ -80,6 +80,17 @@ export default function AdminLayout() {
       return "Create Quotation";
     }
 
+    if (location.pathname.includes("my-assignments")) return "My Assignments";
+    if (location.pathname.includes("/assignments/new")) return "Assign Client";
+    if (location.pathname.includes("/assignments/") && location.pathname.endsWith("/edit")) return "Edit Assignment";
+    if (location.pathname.startsWith("/assignments/")) return "Assignment Details";
+    if (location.pathname === "/assignments") return "Client Assignments";
+
+    if (location.pathname === "/clients/new") return "Add Client";
+    if (location.pathname.match(/^\/clients\/[^/]+\/edit$/)) return "Edit Client";
+    if (location.pathname.match(/^\/clients\/[^/]+$/)) return "Client Profile";
+    if (location.pathname.startsWith("/clients")) return "Clients";
+
     if (location.pathname.includes("quotations")) {
       if (location.pathname.includes("/edit")) {
         return "Edit Quotation";
@@ -132,6 +143,7 @@ export default function AdminLayout() {
           { name: "Attendance & Punch", path: "/member/attendance", icon: "⏱" },
           { name: "Daily Work Reports", path: "/member/daily-reports", icon: "📋" },
           { name: "Customer Visit Reports", path: "/member/visit-reports", icon: "📍" },
+          { name: "My Assignments", path: "/my-assignments", icon: "☑" },
           { name: "Create Expense", path: "/member/expenses/create", icon: "＋" },
           { name: "My Expenses", path: "/member/expenses/history", icon: "₹" },
           { name: "Leave Requests", path: "/member/leave-requests", icon: "◷" },
@@ -151,6 +163,7 @@ export default function AdminLayout() {
           { name: "Attendance & Punch", path: "/member/attendance", icon: "⏱" },
           { name: "Daily Work Reports", path: "/member/daily-reports", icon: "📋" },
           { name: "Customer Visit Reports", path: "/member/visit-reports", icon: "📍" },
+          { name: "My Assignments", path: "/my-assignments", icon: "☑" },
         ],
       },
       {
@@ -170,6 +183,8 @@ export default function AdminLayout() {
       {
         groupLabel: "Estimates & Proposals",
         items: [
+          { name: "Clients", path: "/clients", icon: "♙" },
+          { name: "Add Client", path: "/clients/new", icon: "＋" },
           { name: "Create Quotation", path: "/create-quotation", icon: "＋" },
           { name: "Quotations", path: "/quotations", icon: "▤" },
           { name: "Sales Estimates", path: "/sales-estimates", icon: "📊" },
@@ -185,11 +200,15 @@ export default function AdminLayout() {
         groupLabel: "Administration",
         items: [
           { name: "Dashboard", path: "/dashboard", icon: "⌂" },
+          { name: "Settings", path: "/settings", icon: "⚙" },
         ],
       },
       {
         groupLabel: "Estimates & Proposals",
         items: [
+          { name: "Clients", path: "/clients", icon: "♙" },
+          { name: "Add Client", path: "/clients/new", icon: "＋" },
+          { name: "Client Assignments", path: "/assignments", icon: "☷" },
           { name: "Create Quotation", path: "/create-quotation", icon: "＋" },
           { name: "Quotations", path: "/quotations", icon: "▤" },
           { name: "Sales Estimates", path: "/sales-estimates", icon: "📊" },

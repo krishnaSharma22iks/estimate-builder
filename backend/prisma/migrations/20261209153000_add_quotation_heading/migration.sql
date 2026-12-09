@@ -1,0 +1,2 @@
+ALTER TABLE "Quotation"
+ADD COLUMN "quotationHeading" TEXT NOT NULL DEFAULT 'ESTIMATE';

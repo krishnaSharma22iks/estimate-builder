@@ -904,6 +904,12 @@ async function drawFirstPage(
   const CONTENT_WIDTH =
     pageWidth - LEFT - RIGHT;
 
+  const quotationHeading =
+    typeof quotation.quotationHeading === "string" &&
+    quotation.quotationHeading.trim()
+      ? quotation.quotationHeading.trim()
+      : "ESTIMATE";
+
   let y =
     drawCompanyHeader(
       doc,
@@ -919,15 +925,25 @@ async function drawFirstPage(
   doc
     .font("Helvetica-Bold")
     .fontSize(18)
-    .fillColor(BLACK)
+    .fillColor(BLACK);
+
+  const headingWidth = doc.widthOfString(quotationHeading);
+  const headingFontSize = Math.min(
+    18,
+    (18 * CONTENT_WIDTH) / Math.max(headingWidth, 1)
+  );
+
+  doc
+    .fontSize(headingFontSize)
     .text(
-      "ESTIMATE",
+      quotationHeading,
       LEFT,
       y,
       {
         width:
           CONTENT_WIDTH,
         align: "center",
+        lineBreak: false,
       }
     );
 
@@ -7206,7 +7222,8 @@ export const generateQuotationPdf =
       if (
         !quotation ||
         (req.user.role !== "SUPER_ADMIN" &&
-          quotation.createdByUserId !== req.user.id)
+          quotation.createdByUserId !== req.user.id &&
+          req.assignmentQuotationId !== quotation.id)
       ) {
         return res.status(404).json({
           message: "Quotation not found",
@@ -7230,7 +7247,7 @@ export const generateQuotationPdf =
 
           info: {
             Title:
-              `Estimate ${quotation.quotationNumber}`,
+              `${quotation.quotationHeading?.trim() || "ESTIMATE"} ${quotation.quotationNumber}`,
 
             Author:
               COMPANY.name,

@@ -22,26 +22,30 @@ export default function MemberAttendance() {
   const [photoFiles, setPhotoFiles] = useState([]); // Array with max 1 photo
   const [previewModalImg, setPreviewModalImg] = useState(null);
 
-  const loadData = async () => {
+  const loadData = async (signal) => {
     try {
       setLoading(true);
       setError("");
       const [todayRes, historyRes] = await Promise.all([
-        api.get("/members/attendance/today"),
-        api.get("/members/attendance/history"),
+        api.get("/members/attendance/today", { signal }),
+        api.get("/members/attendance/history", { signal }),
       ]);
       setTodayAttendance(todayRes.data?.attendance || null);
       setHistory(historyRes.data?.history || []);
     } catch (err) {
-      console.error("Load attendance failed:", err);
-      setError(err.response?.data?.message || "Failed to load attendance records.");
+      if (!signal?.aborted) {
+        console.error("Load attendance failed:", err);
+        setError(err.response?.data?.message || "Failed to load attendance records.");
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    const controller = new AbortController();
+    loadData(controller.signal);
+    return () => controller.abort();
   }, []);
 
   const handleClockIn = async () => {
